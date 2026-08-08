@@ -1,0 +1,75 @@
+@startuml Scenario_Connexion_Navigation
+
+!define USER_COLOR #FFE0B2
+!define UI_COLOR #E8F5E9
+!define SERVICE_COLOR #F3E5F5
+!define API_COLOR #FFF3E0
+
+title Diagramme de Séquence - Scénario: Connexion → Voix → Navigation
+
+actor User as user
+participant "LoginActivity" as login #E8F5E9
+participant "AuthService" as auth #F3E5F5
+participant "WebSocket Server" as ws #FFF3E0
+participant "MainActivity" as main #E8F5E9
+participant "Voice Input Handler" as voice #F3E5F5
+participant "NavigationService" as nav #F3E5F5
+participant "OpenRouteService API" as ors #FFF3E0
+participant "MapLibreService" as maps #F3E5F5
+participant "NavigationWidget" as widget #E8F5E9
+
+user -> login: 1. Lance l'application\net clique sur Connexion
+activate login
+
+login -> auth: 2. Appelle authenticate(email, password)
+activate auth
+
+auth -> ws: 3. Établit connexion WebSocket\net envoie credentials
+activate ws
+ws -> auth: 4. Retourne token d'authentification
+deactivate ws
+
+auth -> login: 5. Retourne AuthResponse (succès)
+deactivate auth
+
+login -> main: 6. Navigation vers MainActivity
+deactivate login
+
+activate main
+user -> main: 7. Dit une destination\n(commande vocale)
+
+main -> voice: 8. Lance speech recognition
+activate voice
+voice -> main: 9. Retourne texte: "Aller à [destination]"
+deactivate voice
+
+main -> nav: 10. Appelle calculateRoute(destination)
+activate nav
+
+nav -> ors: 11. Envoie requête GET\n/directions/v2/driving\n(départ, arrivée)
+activate ors
+ors -> nav: 12. Retourne RouteResponse\n(géométrie, étapes, distance)
+deactivate ors
+
+nav -> maps: 13. Appelle displayRoute(route)
+activate maps
+
+maps -> main: 14. Affiche la carte avec la route
+deactivate maps
+
+nav -> widget: 15. Appelle updateNavigation(route)
+activate widget
+widget -> user: 16. Affiche les indications\nde navigation
+deactivate widget
+
+deactivate nav
+deactivate main
+
+note over user, widget
+  L'utilisateur peut maintenant:
+  - Suivre la navigation sur la carte
+  - Voir les indications étape par étape
+  - Utiliser la voix pour d'autres commandes
+end note
+
+@enduml

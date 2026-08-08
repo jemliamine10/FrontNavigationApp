@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/menu_add_delivery"
+        android:title="Add delivery"
+        android:icon="@android:drawable/ic_menu_add" />
+    <item
+        android:id="@+id/menu_order_deliveries"
+        android:title="Order deliveries"
+        android:icon="@android:drawable/ic_menu_sort_by_size" />
+    <item
+        android:id="@+id/menu_start_navigation"
+        android:title="Start navigation"
+        android:icon="@android:drawable/ic_media_play" />
+    <item
+        android:id="@+id/menu_stop_navigation"
+        android:title="Stop navigation"
+        android:icon="@android:drawable/ic_media_pause" />
+    <item
+        android:id="@+id/menu_plannings"
+        android:title="Plannings"
+        android:icon="@android:drawable/ic_menu_agenda" />
+</menu>

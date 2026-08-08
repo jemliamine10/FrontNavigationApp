@@ -1,0 +1,87 @@
+@startuml Architecture_Composants
+
+!define COMPONENT_COLOR #E1F5FE
+!define SERVICE_COLOR #F3E5F5
+!define UI_COLOR #E8F5E9
+!define EXTERNAL_COLOR #FFF3E0
+
+skinparam backgroundColor #FAFAFA
+skinparam componentBackgroundColor COMPONENT_COLOR
+skinparam arrowColor #424242
+
+title Architecture Générale - Composants du Projet eSIM Mode
+
+package "Application Android" {
+    
+    package "UI Layer" #E8F5E9 {
+        component "MainActivity" as MainActivity
+        component "LoginActivity" as LoginActivity
+        component "PhotoCaptureActivity" as PhotoCapture
+        component "TripsListActivity" as TripsList
+        component "NavigationWidget" as NavWidget
+        component "LottieAnimationService" as LottieAnimation
+    }
+    
+    package "Services Layer" #F3E5F5 {
+        component "AuthService" as AuthService
+        component "MapLibreService" as MapLibre
+        component "NavigationService" as Navigation
+        component "GpsManager" as GpsManager
+        component "Shell Service" as ShellService
+        component "CallForegroundService" as CallForeground
+        component "DeliveryActionService" as DeliveryAction
+    }
+    
+    package "Data Layer" #E1F5FE {
+        component "Trip Service" as TripService
+        component "Trip Model" as TripModel
+        component "Constants" as Constants
+    }
+}
+
+package "External APIs & Services" #FFF3E0 {
+    component "OpenRouteService API" as ORS_API
+    component "MapLibre Maps" as MapLibre_External
+    component "WebSocket Server" as WebSocket
+}
+
+package "Network Layer" #F3E5F5 {
+    component "RetrofitClient" as Retrofit
+    component "OpenRouteServiceApi" as ORSClient
+}
+
+' Relations UI -> Services
+MainActivity --> MapLibre : utilise
+MainActivity --> Navigation : utilise
+MainActivity --> GpsManager : utilise
+
+LoginActivity --> AuthService : authentification
+PhotoCapture --> CallForeground : capture & upload
+
+TripsList --> TripService : récupère trips
+NavWidget --> Navigation : affiche navigation
+
+' Relations Services -> Data
+TripService --> TripModel : gère
+TripService --> WebSocket : sync
+
+Navigation --> Constants : référence
+
+' Relations Services -> External APIs
+MapLibre --> MapLibre_External : affiche cartes
+Navigation --> ORS_API : calcul routes
+AuthService --> WebSocket : connexion WebSocket
+
+' Relations Network Layer
+MapLibre --> Retrofit : requêtes
+ORSClient --> ORS_API : appels API
+ORSClient --> Retrofit : utilise
+
+' Relations GPS
+GpsManager --> ShellService : commandes système
+
+' Relations Services internes
+DeliveryAction --> TripService : mise à jour
+CallForeground --> AuthService : vérifie auth
+
+@enduml

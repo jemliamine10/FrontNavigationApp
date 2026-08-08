@@ -1,0 +1,94 @@
+package com.example.osm_map.websocket.data
+
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import org.json.JSONObject
+
+object TripService {
+    private const val TAG = "TripService"
+    private val mainHandler = Handler(Looper.getMainLooper())
+
+    private val _trips = mutableListOf<Trip>()
+    val trips: List<Trip> get() = _trips.toList()
+
+    var driverSerial: String? = null
+        private set
+
+    var onTripsUpdated: ((List<Trip>) -> Unit)? = null
+
+    fun parseTripsNotification(data: JSONObject) {
+        driverSerial = data.optString("driver_serial").ifBlank { null }
+        val tripsArray = data.optJSONArray("trips") ?: return
+
+        _trips.clear()
+        for (i in 0 until tripsArray.length()) {
+            val obj = tripsArray.getJSONObject(i)
+            _trips.add(
+                Trip(
+                    id          = obj.optString("id"),
+                    name        = obj.optString("name"),
+                    clientName  = obj.optString("client_name"),
+                    address     = obj.optString("address"),
+                    latitude    = obj.optDouble("latitude", 0.0),
+                    longitude   = obj.optDouble("longitude", 0.0),
+                    status      = obj.optString("status"),
+                    packageInfo = obj.optString("package_info")
+                )
+            )
+        }
+
+        Log.d(TAG, "✅ ${_trips.size} trip(s) reçu(s) pour driver=$driverSerial")
+        mainHandler.post { onTripsUpdated?.invoke(trips) }
+    }
+
+    fun getById(id: String): Trip? = _trips.find { it.id == id }
+
+    // ----------------------------------------------------------------
+    // Gestion locale du planning (mission navigation manuelle, étape 3)
+    // ----------------------------------------------------------------
+
+    /** Remplace toute la liste (chargement d'un planning local). */
+    fun setAll(newTrips: List<Trip>) {
+        _trips.clear()
+        _trips.addAll(newTrips)
+        mainHandler.post { onTripsUpdated?.invoke(trips) }
+    }
+
+    /** Ajoute une livraison en fin de planning. */
+    fun add(trip: Trip) {
+        _trips.add(trip)
+        mainHandler.post { onTripsUpdated?.invoke(trips) }
+    }
+
+    /** Supprime une livraison du planning. */
+    fun removeById(id: String): Boolean {
+        val removed = _trips.removeAll { it.id == id }
+        if (removed) mainHandler.post { onTripsUpdated?.invoke(trips) }
+        return removed
+    }
+
+    /** Déplace une livraison (drag & drop de l'écran Order deliveries). */
+    fun move(fromIndex: Int, toIndex: Int) {
+        if (fromIndex !in _trips.indices || toIndex !in _trips.indices) return
+        val trip = _trips.removeAt(fromIndex)
+        _trips.add(toIndex, trip)
+        mainHandler.post { onTripsUpdated?.invoke(trips) }
+    }
+
+    fun updateStatus(id: String, newStatus: String) {
+        val index = _trips.indexOfFirst { it.id == id }
+        if (index != -1) {
+            _trips[index] = _trips[index].copy(status = newStatus)
+            Log.d(TAG, "Trip $id → status=$newStatus")
+            mainHandler.post { onTripsUpdated?.invoke(trips) }
+        }
+    }
+
+    fun reset() {
+        _trips.clear()
+        driverSerial = null
+        onTripsUpdated = null
+        Log.d(TAG, "TripService réinitialisé")
+    }
+}

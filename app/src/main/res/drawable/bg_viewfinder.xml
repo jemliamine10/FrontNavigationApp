@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Coin haut-gauche -->
+    <item android:top="0dp" android:left="0dp" android:bottom="180dp" android:right="180dp">
+        <shape android:shape="rectangle">
+            <stroke android:color="#FF6B35" android:width="3dp" />
+            <solid android:color="@android:color/transparent" />
+            <corners android:topLeftRadius="8dp" />
+        </shape>
+    </item>
+    <!-- Coin haut-droit -->
+    <item android:top="0dp" android:left="180dp" android:bottom="180dp" android:right="0dp">
+        <shape android:shape="rectangle">
+            <stroke android:color="#FF6B35" android:width="3dp" />
+            <solid android:color="@android:color/transparent" />
+            <corners android:topRightRadius="8dp" />
+        </shape>
+    </item>
+    <!-- Coin bas-gauche -->
+    <item android:top="180dp" android:left="0dp" android:bottom="0dp" android:right="180dp">
+        <shape android:shape="rectangle">
+            <stroke android:color="#FF6B35" android:width="3dp" />
+            <solid android:color="@android:color/transparent" />
+            <corners android:bottomLeftRadius="8dp" />
+        </shape>
+    </item>
+    <!-- Coin bas-droit -->
+    <item android:top="180dp" android:left="180dp" android:bottom="0dp" android:right="0dp">
+        <shape android:shape="rectangle">
+            <stroke android:color="#FF6B35" android:width="3dp" />
+            <solid android:color="@android:color/transparent" />
+            <corners android:bottomRightRadius="8dp" />
+        </shape>
+    </item>
+</layer-list>
