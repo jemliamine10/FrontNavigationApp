@@ -33,6 +33,22 @@ object PlanningManager {
         if (isInitialized) return
         store = PlanningStore(context.applicationContext)
 
+        // ⚠️ Le serveur IA peut déjà avoir envoyé des livraisons (message "trips")
+        // pendant LoginActivity, AVANT que MainActivity.onCreate() n'appelle ce
+        // init(). Si on charge quand même un planning sauvegardé (ou qu'on en crée
+        // un vide), on écrase silencieusement ces livraisons fraîchement reçues.
+        // On les adopte donc comme planning courant plutôt que de les perdre.
+        if (TripService.trips.isNotEmpty()) {
+            val now = Date()
+            currentId = "planning_" + SimpleDateFormat("yyyyMMdd_HHmmss", Locale.ROOT).format(now)
+            currentName = "Planning du " +
+                    SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.FRANCE).format(now)
+            persist()
+            store.currentPlanningId = currentId
+            Log.i(TAG, "Planning courant initialisé depuis les livraisons déjà reçues (serveur IA) : $currentName (${TripService.trips.size} livraison(s))")
+            return
+        }
+
         val savedId = store.currentPlanningId
         val loaded = savedId?.let { store.loadPlanning(it) }
         if (savedId != null && loaded != null) {
@@ -136,5 +152,16 @@ object PlanningManager {
 
     private fun persist() {
         store.savePlanning(currentId, currentName, TripService.trips)
+    }
+
+    /**
+     * Persiste l'état courant de TripService sous le planning actif.
+     * À appeler après une mise à jour externe de TripService (ex. réception
+     * de `trips_list` depuis le serveur IA) pour que ces livraisons survivent
+     * au redémarrage comme celles ajoutées manuellement.
+     */
+    fun persistCurrent() {
+        if (!isInitialized) return
+        persist()
     }
 }

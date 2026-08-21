@@ -3,6 +3,7 @@ package com.example.osm_map.websocket.data
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import com.example.osm_map.planning.DeliveryStatus
 import org.json.JSONObject
 
 object TripService {
@@ -17,6 +18,19 @@ object TripService {
 
     var onTripsUpdated: ((List<Trip>) -> Unit)? = null
 
+    /**
+     * Normalise le vocabulaire de statut du serveur IA (PackageStatus côté Python :
+     * in_stock / planned / in_progress_delivery / delivered_successfully / delivery_failure)
+     * vers le vocabulaire local (DeliveryStatus : planified / succeeded / failed).
+     */
+    private fun normalizeServerStatus(raw: String): String = when (raw) {
+        "delivered_successfully" -> DeliveryStatus.SUCCEEDED
+        "delivery_failure" -> DeliveryStatus.FAILED
+        "in_stock", "planned", "in_progress_delivery" -> DeliveryStatus.PLANIFIED
+        // Déjà dans le vocabulaire local (ex: mis à jour localement) ou valeur inconnue : on garde tel quel.
+        else -> raw
+    }
+
     fun parseTripsNotification(data: JSONObject) {
         driverSerial = data.optString("driver_serial").ifBlank { null }
         val tripsArray = data.optJSONArray("trips") ?: return
@@ -24,16 +38,19 @@ object TripService {
         _trips.clear()
         for (i in 0 until tripsArray.length()) {
             val obj = tripsArray.getJSONObject(i)
+            // Le serveur IA envoie "name" = adresse complète, "clientName", "packageInfo",
+            // "deliveryStatus" (camelCase, pas de clé "address" séparée).
+            val serverName = obj.optString("name")
             _trips.add(
                 Trip(
                     id          = obj.optString("id"),
-                    name        = obj.optString("name"),
-                    clientName  = obj.optString("client_name"),
-                    address     = obj.optString("address"),
+                    name        = obj.optString("clientName", serverName),
+                    clientName  = obj.optString("clientName"),
+                    address     = serverName,
                     latitude    = obj.optDouble("latitude", 0.0),
                     longitude   = obj.optDouble("longitude", 0.0),
-                    status      = obj.optString("status"),
-                    packageInfo = obj.optString("package_info")
+                    status      = normalizeServerStatus(obj.optString("deliveryStatus")),
+                    packageInfo = obj.optString("packageInfo")
                 )
             )
         }
@@ -79,8 +96,9 @@ object TripService {
     fun updateStatus(id: String, newStatus: String) {
         val index = _trips.indexOfFirst { it.id == id }
         if (index != -1) {
-            _trips[index] = _trips[index].copy(status = newStatus)
-            Log.d(TAG, "Trip $id → status=$newStatus")
+            val normalized = normalizeServerStatus(newStatus)
+            _trips[index] = _trips[index].copy(status = normalized)
+            Log.d(TAG, "Trip $id → status=$normalized (brut=$newStatus)")
             mainHandler.post { onTripsUpdated?.invoke(trips) }
         }
     }

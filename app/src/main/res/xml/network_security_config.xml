@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
     <domain-config cleartextTrafficPermitted="true">
+        <!-- Émulateur Android -->
         <domain includeSubdomains="false">10.0.2.2</domain>
+        <!-- IP locale du PC sur le WiFi, pour tester depuis un vrai téléphone -->
+        <domain includeSubdomains="false">192.168.1.6</domain>
     </domain-config>
 </network-security-config>
 

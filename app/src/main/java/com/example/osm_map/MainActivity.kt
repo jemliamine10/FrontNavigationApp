@@ -1,6 +1,7 @@
 package com.example.osm_map
 
 import android.Manifest
+import android.content.Intent
 import android.location.Location
 import android.os.Build
 import android.os.Bundle
@@ -22,6 +23,8 @@ import androidx.appcompat.app.AppCompatActivity
 import com.example.osm_map.map.Constants
 import com.example.osm_map.map.MapLibreService
 import com.example.osm_map.ui.NavigationWidget
+import com.example.osm_map.ui.PhotoCaptureActivity
+import com.example.osm_map.ui.TripsListActivity
 import com.example.osm_map.planning.DeliveryStatus
 import com.example.osm_map.planning.PlanningManager
 import com.example.osm_map.websocket.data.TripService
@@ -53,6 +56,12 @@ class MainActivity : AppCompatActivity() {
     private var currentMap: MapLibreMap? = null
 
     private var currentTripId: String? = null
+
+    /** Trip en cours de confirmation d'arrivée (dialogue manuel OU flux photo serveur IA). */
+    private var currentArrivalTripId: String? = null
+
+    /** Empêche d'envoyer confirm_delivery deux fois pour le même trip (dialogue + serveur IA). */
+    private val resolvedTripIds = mutableSetOf<String>()
 
     /** Livraison en cours de saisie, en attente d'un toucher sur la carte pour être placée. */
     private data class PendingDelivery(
@@ -191,6 +200,24 @@ class MainActivity : AppCompatActivity() {
             }
         }
         wsClient.connect()
+
+        // ── Serveur IA (auth vocale / appels / preuve de livraison) ──────
+        // La connexion WebSocket vers le serveur IA (wss://.../ws) est déjà
+        // ouverte et authentifiée par LoginActivity avant d'arriver ici.
+        // MainActivity se contente de brancher les callbacks pour la suite
+        // de la session (photo de livraison, confirmation, etc.).
+        WebSocketAudioService.initAudioManager(this)
+        setupDeliveryActionCallbacks()
+
+        // Les livraisons peuvent maintenant arriver de deux sources : saisie
+        // manuelle sur la carte (PlanningManager) OU notification vocale du
+        // serveur IA (TripService.parseTripsNotification). Dans les deux cas
+        // on persiste localement et on pousse la liste au serveur de
+        // navigation pour qu'il connaisse les destinations à jour.
+        TripService.onTripsUpdated = {
+            PlanningManager.persistCurrent()
+            syncPlanningWithServer()
+        }
 
         frameLayout = FrameLayout(this).apply {
             addView(mapView)
@@ -456,7 +483,105 @@ class MainActivity : AppCompatActivity() {
 
         val trip = TripService.trips.getOrNull(response.destination_index)
         val tripId = trip?.id ?: "del_${System.currentTimeMillis()}"
+        currentArrivalTripId = tripId
+
+        // Notifier le serveur IA de l'arrivée (protocole vocal : il peut
+        // demander une preuve photo via DeliveryActionService.onAskPhoto,
+        // en parallèle du dialogue manuel ci-dessous).
+        DeliveryActionService.sendArrived()
+
         showDeliveryResultDialog(tripId)
+    }
+
+    /**
+     * Point unique de résolution d'une livraison (réussie/échouée), que la
+     * confirmation vienne du dialogue manuel ou du flux photo du serveur IA.
+     * `resolvedTripIds` évite d'envoyer confirm_delivery deux fois si les
+     * deux chemins aboutissent pour le même trip.
+     */
+    private fun resolveDelivery(tripId: String, success: Boolean) {
+        if (!resolvedTripIds.add(tripId)) return
+        PlanningManager.setStatus(tripId, if (success) DeliveryStatus.SUCCEEDED else DeliveryStatus.FAILED)
+        wsClient.send(ConfirmDeliveryMessage(success = success))
+        if (currentArrivalTripId == tripId) currentArrivalTripId = null
+    }
+
+    private fun setupDeliveryActionCallbacks() {
+        // Le serveur IA demande une preuve de livraison (mode=delivery_confirmation
+        // puis ask_photo_event) : ouvrir l'appareil photo.
+        DeliveryActionService.onAskPhoto = {
+            runOnUiThread {
+                val trip = currentArrivalTripId?.let { TripService.getById(it) }
+                startActivity(Intent(this, PhotoCaptureActivity::class.java).apply {
+                    putExtra("address", trip?.address ?: trip?.name)
+                })
+            }
+        }
+
+        // Résultat renvoyé par le serveur IA après analyse de la photo.
+        DeliveryActionService.onDeliveryConfirmationDone = { success, reason ->
+            runOnUiThread {
+                val tripId = currentArrivalTripId
+                if (tripId != null) {
+                    resolveDelivery(tripId, success)
+                }
+                val msg = if (success) "Livraison confirmée par le serveur IA"
+                          else "Livraison refusée : ${reason ?: "raison inconnue"}"
+                Toast.makeText(this, msg, Toast.LENGTH_LONG).show()
+            }
+        }
+
+        // Le serveur IA peut aussi proposer d'afficher la liste des livraisons.
+        DeliveryActionService.onShowDeliveriesList = {
+            runOnUiThread { startActivity(Intent(this, TripsListActivity::class.java)) }
+        }
+
+        // ── Commandes vocales de pilotage de la navigation (external_control) ──
+        // Sans ce branchement, le serveur IA analyse bien les commandes vocales
+        // ("démarre la navigation", "arrête", "recentre"...) mais rien ne se
+        // passe côté carte : ces callbacks restaient à null.
+
+        // "Démarre la navigation" — même logique que le bouton du menu.
+        // Le tripId éventuellement précisé par la voix n'est pas encore utilisé
+        // pour cibler une livraison précise : on démarre simplement la prochaine
+        // livraison planifiée, comme le fait le bouton manuel.
+        DeliveryActionService.onStartNavigation = { tripId ->
+            runOnUiThread {
+                Log.d("MAIN", "🎙️ Commande vocale: START_NAVIGATION (tripId='$tripId')")
+                onStartNavigationClicked()
+            }
+        }
+
+        // "Arrête la navigation" — même logique que le bouton du menu.
+        DeliveryActionService.onStopNavigation = {
+            runOnUiThread {
+                Log.d("MAIN", "🎙️ Commande vocale: STOP_NAVIGATION")
+                onStopNavigationClicked()
+            }
+        }
+
+        // "Recentre la carte" — recolle la caméra sur la position GPS courante.
+        DeliveryActionService.onRecenter = {
+            runOnUiThread {
+                Log.d("MAIN", "🎙️ Commande vocale: RECENTER")
+                currentMap?.let { MapLibreService.resumeTracking(it) }
+            }
+        }
+
+        // "Marque comme livré / échoué" — même point de résolution unique que
+        // le dialogue manuel et le flux photo serveur IA.
+        DeliveryActionService.onMarkDelivered = { tripId ->
+            runOnUiThread {
+                Log.d("MAIN", "🎙️ Commande vocale: MARK_DELIVERED (tripId='$tripId')")
+                resolveDelivery(tripId, success = true)
+            }
+        }
+        DeliveryActionService.onMarkFailed = { tripId ->
+            runOnUiThread {
+                Log.d("MAIN", "🎙️ Commande vocale: MARK_FAILED (tripId='$tripId')")
+                resolveDelivery(tripId, success = false)
+            }
+        }
     }
 
     private fun handleRouteRecalculated(response: RouteRecalculatedResponse) {
@@ -570,12 +695,10 @@ class MainActivity : AppCompatActivity() {
             .setMessage(detail)
             .setCancelable(false)
             .setPositiveButton("Réussie") { _, _ ->
-                PlanningManager.setStatus(tripId, DeliveryStatus.SUCCEEDED)
-                wsClient.send(ConfirmDeliveryMessage(success = true))
+                resolveDelivery(tripId, success = true)
             }
             .setNegativeButton("Échouée") { _, _ ->
-                PlanningManager.setStatus(tripId, DeliveryStatus.FAILED)
-                wsClient.send(ConfirmDeliveryMessage(success = false))
+                resolveDelivery(tripId, success = false)
             }
             .show()
     }
@@ -723,6 +846,13 @@ class MainActivity : AppCompatActivity() {
         super.onDestroy()
         wsClient.destroy()
         mapView.onDestroy()
+
+        // Fin de session côté serveur IA (l'app se ferme réellement ici,
+        // MainActivity n'a pas d'intent-filter donc pas de recréation externe).
+        TripService.onTripsUpdated = null
+        DeliveryActionService.reset()
+        CallForegroundService.stop(this)
+        AuthService.reset()
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
