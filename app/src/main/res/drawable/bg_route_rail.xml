@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Bandeau "reste de la tournee" pose sur la carte (voir MainActivity :
+     routeRail). Surface du chrome, pas une pastille de couleur de marque :
+     c'est de l'information de suivi, pas une alerte. Le filet fin le
+     detache du fond de carte clair sans ombre portee. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/cockpit_scrim" />
+    <stroke android:width="1dp" android:color="@color/cockpit_line" />
+    <corners android:radius="18dp" />
+</shape>

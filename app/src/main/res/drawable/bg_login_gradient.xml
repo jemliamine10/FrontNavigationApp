@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Fond de l'écran de connexion vocale (Theme.DeliveryApp.Login uniquement —
+  n'affecte aucun autre écran). Reproduit le dégradé profond du concept de
+  recherche (welcome-screen-concept.html) : un halo doux centré un peu
+  au-dessus du milieu de l'écran, là où se trouve l'orbe, qui s'assombrit
+  progressivement vers le bas — lisible de jour comme de nuit dans un
+  habitacle, contraste élevé pour le texte blanc qui vient par-dessus.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:type="radial"
+        android:gradientRadius="620dp"
+        android:centerX="0.5"
+        android:centerY="0.32"
+        android:startColor="@color/login_bg_top"
+        android:endColor="@color/login_bg_bottom" />
+</shape>

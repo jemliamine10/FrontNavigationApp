@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Reordonnancement de la tournee.
+
+  L'ecran construisait tout son layout en Kotlin (un TextView de consigne,
+  un TextView d'etat vide, un RecyclerView, aucun style) et heritait du
+  titre d'activite par defaut. Il partage maintenant l'en-tete de
+  TripsListActivity : meme hauteur, meme cible de retour a la meme place,
+  meme famille de titre — passer d'une liste a l'autre ne doit pas donner
+  l'impression de changer d'application.
+
+  La consigne reste affichee en permanence plutot que dans un toast : le
+  glisser-deposer et le balayage n'ont aucune affordance visible, et un
+  toast a disparu avant que le chauffeur ait pose le colis.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/cockpit_bg">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:background="@color/cockpit_surface"
+        android:paddingTop="32dp"
+        android:paddingBottom="20dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <ImageView
+                android:id="@+id/btnBack"
+                android:layout_width="76dp"
+                android:layout_height="76dp"
+                android:padding="26dp"
+                android:src="@drawable/ic_back"
+                android:contentDescription="Back"
+                android:background="?attr/selectableItemBackgroundBorderless" />
+
+            <TextView
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Reorder route"
+                android:textAppearance="@style/TextAppearance.Cockpit.Headline" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="20dp"
+            android:layout_marginEnd="20dp"
+            android:text="Hold a stop to drag it up or down. Swipe a stop sideways to remove it."
+            android:textAppearance="@style/TextAppearance.Cockpit.Body" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/emptyContainer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:paddingStart="40dp"
+        android:paddingEnd="40dp"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Nothing to reorder yet"
+            android:textAppearance="@style/TextAppearance.Cockpit.Title"
+            android:gravity="center" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:text="Add a stop from the map first."
+            android:textAppearance="@style/TextAppearance.Cockpit.Body"
+            android:gravity="center" />
+    </LinearLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/recyclerView"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:paddingBottom="24dp"
+        android:clipToPadding="false"
+        android:scrollbars="none" />
+
+</LinearLayout>

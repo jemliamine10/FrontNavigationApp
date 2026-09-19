@@ -1,11 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <network-security-config>
-    <domain-config cleartextTrafficPermitted="true">
-        <!-- Émulateur Android -->
-        <domain includeSubdomains="false">10.0.2.2</domain>
-        <!-- IP locale du PC sur le WiFi, pour tester depuis un vrai téléphone -->
-        <domain includeSubdomains="false">192.168.1.6</domain>
-    </domain-config>
+    <!--
+        L'app découvre ses serveurs (nav + IA) dynamiquement via mDNS
+        (ServiceDiscovery.kt) : l'IP n'est plus connue à l'avance et peut
+        changer à chaque réseau (PC de dev aujourd'hui, Jetson embarqué
+        demain). Un domain-config limité à des IP figées bloquerait toute
+        IP non listée. L'app ne parle qu'à des serveurs locaux (WiFi/LAN,
+        jamais une adresse publique via mDNS), donc autoriser le cleartext
+        pour tous les domaines reste cohérent avec son usage réel.
+    -->
+    <base-config cleartextTrafficPermitted="true" />
 </network-security-config>
 
 

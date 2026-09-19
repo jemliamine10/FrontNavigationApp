@@ -1,30 +1,54 @@
 # Only Navigation App — Navigation de livraisons (Android)
 
 Application Android (Kotlin) pour chauffeurs-livreurs : gestion locale d'un **planning de
-livraisons** et **navigation turn-by-turn** vers chaque livraison. Cette version est
-**100 % autonome** (aucun serveur requis) : elle est issue de la transformation de
-l'ancienne application à assistant vocal — le vocal/serveur a été retiré, le **moteur de
-navigation d'origine est conservé tel quel** et piloté par une interface locale simple.
+livraisons** et **navigation turn-by-turn** vers chaque livraison, pilotée par un **serveur
+de navigation** (FastAPI/Python) via une connexion **WebSocket** persistante. Le calcul
+d'itinéraire, le guidage pas-à-pas et la détection d'arrivée sont effectués côté serveur ;
+l'app envoie sa position GPS en temps réel et affiche les instructions reçues.
 
 | Document | Contenu |
 |---|---|
-| `README.md` (ce fichier) | Compiler, exécuter, tester + travail convenu |
+| `README.md` (ce fichier) | Vue d'ensemble, compiler, exécuter, tester |
 | `CLAUDE.md` | Documentation complète de l'application (architecture, décisions) |
-| `PROTOCOL.md` | **Référence pour le serveur de navigation** : scénarios d'intégration, formats d'échange |
+| `PROTOCOL.md` | Référence du protocole WebSocket : formats des messages échangés avec le serveur |
 
 ## Fonctionnalités
 
-- Carte MapLibre plein écran centrée sur la position GPS (GPS téléphone en fallback
-  automatique du modem SIM7600 embarqué ; aucun root nécessaire pour tester)
+- Carte MapLibre plein écran centrée sur la position GPS (modem SIM7600 embarqué en
+  priorité, **fallback automatique sur le GPS du téléphone**, aucun root nécessaire pour
+  tester)
+- **Connexion WebSocket persistante** au serveur de navigation (`ws://<host>:8000/ws/navigation`,
+  configurable dans `Constants.kt`), avec reconnexion automatique et backoff exponentiel
 - Menu bas : **Add delivery** (formulaire + position choisie en touchant la carte),
   **Order deliveries** (réordonnancement drag & drop, suppression par glisser latéral),
   **Start navigation**, **Stop navigation** (pause/reprise), **Plannings** (historique,
   rechargement, suppression)
-- Cycle automatique : itinéraire OpenRouteService → guidage turn-by-turn (widget :
-  manœuvre, distance, rue, ETA) → recalcul hors-route (>30 m) → à l'arrivée (<50 m)
-  dialogue « Réussie / Échouée » → livraison suivante → dialogue « Fin du planning »
-- Statuts : `planified` → `succeeded` | `failed` ; persistance locale JSON
-  (les plannings survivent au redémarrage)
+- Planning des livraisons géré et persisté localement (JSON, survit au redémarrage) puis
+  **synchronisé avec le serveur** à la connexion et à chaque ajout de livraison
+  (`AddDestinationMessage`, `ClearDestinationsMessage`)
+- Position GPS envoyée en continu au serveur (`GpsUpdateMessage`) ; en retour, l'app reçoit
+  et affiche : itinéraire (`RouteResponse`), guidage turn-by-turn (`NavigationUpdateResponse` :
+  manœuvre, distance, rue, ETA), recalcul hors-route (`RouteRecalculatedResponse`), arrivée
+  (`ArrivalResponse`) et fin de planning (`tour_complete`)
+- Statuts : `planified` → `succeeded` | `failed`, synchronisés entre l'app et le serveur
+
+## Architecture (résumé)
+
+```
+MainActivity  <──WebSocket──>  Serveur de navigation (FastAPI/Python)
+     │                              │
+     ├─ LocationProvider            ├─ Calcul d'itinéraire
+     │  (SIM7600 → fallback GPS)    ├─ Guidage turn-by-turn
+     ├─ PlanningManager / Trip      ├─ Recalcul hors-route
+     │  (planning local JSON)       └─ Détection d'arrivée
+     └─ NavigationWebSocketClient
+        (reconnexion auto, backoff)
+```
+
+`Constants.SERVER_WS_URL` pointe par défaut vers `ws://10.0.2.2:8000/ws/navigation` —
+`10.0.2.2` est l'adresse spéciale de l'émulateur Android pour joindre le `localhost` de la
+machine hôte. **Sur un appareil physique, remplacer cette adresse par l'IP réelle du
+serveur** dans `app/src/main/java/com/example/osm_map/map/Constants.kt`.
 
 ## 1. Compiler
 
@@ -34,22 +58,26 @@ navigation d'origine est conservé tel quel** et piloté par une interface local
 - Un **téléphone Android** (API 24 minimum) avec le **débogage USB activé**
   (Paramètres → À propos → taper 7 fois sur « Numéro de build » → Options développeur
   → Débogage USB)
-- Une connexion internet **sur le téléphone** (itinéraires OpenRouteService + fond de carte)
+- Une connexion internet/réseau **sur le téléphone**, capable de joindre le serveur de
+  navigation (fond de carte + WebSocket)
+- Le **serveur de navigation** (FastAPI) démarré et accessible à l'adresse configurée dans
+  `Constants.kt`
 
-### Compilation en ligne de commande
+### Ouvrir dans Android Studio (recommandé)
+
+Ouvrir le dossier du projet, laisser la synchronisation Gradle se terminer, ajuster
+`SERVER_WS_URL` dans `Constants.kt` si besoin, puis Run ▶ sur l'appareil connecté.
+
+### Compilation en ligne de commande (alternative)
 
 Windows (PowerShell) :
 ```powershell
-git clone https://github.com/solairkopp-cell/only-navigation-app.git
-cd only-navigation-app
 $env:JAVA_HOME = 'C:\Program Files\Android\Android Studio\jbr'   # JDK embarqué d'Android Studio
 .\gradlew.bat assembleDebug          # compile → app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Linux / macOS :
 ```bash
-git clone https://github.com/solairkopp-cell/only-navigation-app.git
-cd only-navigation-app
 export JAVA_HOME=/opt/android-studio/jbr    # ou tout JDK 17+
 ./gradlew assembleDebug
 ```
@@ -58,10 +86,10 @@ Si le SDK n'est pas trouvé : créer `local.properties` à la racine avec
 `sdk.dir=<chemin du SDK Android>` (Android Studio le fait automatiquement à l'ouverture
 du projet).
 
-Sous Android Studio : ouvrir le dossier du projet, laisser la synchronisation Gradle se
-terminer, puis Run ▶ sur l'appareil connecté.
-
 ## 2. Exécuter
+
+**Le serveur de navigation doit tourner avant de lancer l'app**, sinon celle-ci reste en
+boucle de reconnexion (toast « Connexion serveur perdue — Reconnexion... »).
 
 ```powershell
 adb devices                          # vérifier que le téléphone est listé "device"
@@ -70,16 +98,16 @@ adb shell monkey -p com.example.osm_map -c android.intent.category.LAUNCHER 1   
 ```
 
 Au premier lancement, **accepter la permission de localisation** (« Lorsque l'app est
-utilisée »). La carte doit se centrer sur votre position (point bleu) en quelques secondes
-— près d'une fenêtre ou en extérieur si le fix tarde (les positions de précision >40 m
-sont volontairement ignorées).
+utilisée »). La carte doit se centrer sur votre position (point bleu) en quelques secondes,
+et un toast « Connecté au serveur de navigation » doit apparaître une fois le WebSocket
+établi.
 
 Logs utiles pendant les tests :
 ```powershell
-adb logcat -s NAV:D NAV_END:D MAIN:D LocationProvider:D ORS:E AndroidRuntime:E
+adb logcat -s MAIN:D NavWSClient:D LocationProvider:D AndroidRuntime:E
 ```
-(`NAV` = guidage pas-à-pas, `LocationProvider` = source GPS, `ORS:E` = erreurs de calcul
-d'itinéraire.)
+(`MAIN` = événements applicatifs, `NavWSClient` = connexion/reconnexion WebSocket et
+messages échangés, `LocationProvider` = source GPS.)
 
 ## 3. Tester (scénario complet pas à pas)
 
@@ -87,59 +115,26 @@ Astuce de test sans se déplacer : placer une livraison **à moins de 50 m de sa
 fait apparaître immédiatement le dialogue d'arrivée — parfait pour valider le cycle
 complet depuis un bureau.
 
-1. **Créer un planning** : rien à faire, un planning courant existe toujours.
+1. **Lancer le serveur de navigation** et vérifier qu'il est joignable depuis le téléphone.
+2. **Créer un planning** : rien à faire, un planning courant existe toujours.
    Menu `Plannings` → « ➕ Nouveau planning » pour repartir de zéro.
-2. **Ajouter des livraisons** : `Add delivery` → remplir le formulaire (nom du colis
-   obligatoire) → « Choisir la position sur la carte » → toucher la carte → « Ajouter ».
-   Répéter pour 2-3 livraisons (mélanger : une proche <50 m, d'autres à quelques km).
-3. **Ordonner** : `Order deliveries` → maintenir une ligne et glisser verticalement pour
+3. **Ajouter des livraisons** : `Add delivery` → remplir le formulaire (nom du colis
+   obligatoire) → « Choisir la position sur la carte » → toucher la carte → « Ajouter »
+   (envoyée au serveur immédiatement si connecté). Répéter pour 2-3 livraisons.
+4. **Ordonner** : `Order deliveries` → maintenir une ligne et glisser verticalement pour
    réordonner ; glisser latéralement pour supprimer (confirmation).
-4. **Naviguer** : `Start navigation` → l'itinéraire bleu se trace vers la 1ʳᵉ livraison
-   `planified`, le widget turn-by-turn s'affiche (manœuvre, distance, rue, ETA).
-   En se déplaçant : la partie parcourue devient grise, les instructions avancent ;
-   s'écarter de >30 m du tracé déclenche un recalcul automatique.
-5. **Arrivée** : à <50 m de la destination, dialogue « Livraison réussie / échouée » →
-   répondre → navigation automatique vers la suivante → après la dernière,
-   dialogue « Fin du planning ».
-6. **Pause/reprise** : `Stop navigation` (guidage masqué, planning conservé) puis
-   `Start navigation` (reprise vers la livraison en cours, recalcul depuis la position
-   actuelle).
-7. **Persistance** : fermer complètement l'app, la rouvrir → planning et statuts intacts.
-   `Plannings` → recharger un planning déjà essayé → tous les statuts reviennent à
-   `planified` (re-testable à volonté).
+5. **Naviguer** : `Start navigation` → le serveur calcule et renvoie l'itinéraire, tracé en
+   bleu vers la 1ʳᵉ livraison `planified`, le widget turn-by-turn s'affiche (manœuvre,
+   distance, rue, ETA). En se déplaçant : la position GPS est envoyée en continu au
+   serveur, qui renvoie les mises à jour de guidage et déclenche un recalcul si écart au
+   tracé.
+6. **Arrivée** : le serveur détecte l'arrivée et déclenche le dialogue « Livraison
+   réussie / échouée » → réponse envoyée au serveur → navigation automatique vers la
+   suivante → après la dernière, dialogue « Fin du planning ».
+7. **Pause/reprise** : `Stop navigation` (guidage masqué, planning conservé) puis
+   `Start navigation` (reprise vers la livraison en cours).
+8. **Persistance** : fermer complètement l'app, la rouvrir → planning et statuts locaux
+   intacts ; la synchronisation avec le serveur reprend à la reconnexion.
 
-**Grille de rapport de test T1-T11** : voir `PROTOCOL.md` section 2 — chaque point à
-noter OK/KO + commentaire.
-
-Note : la clé API OpenRouteService est dans `app/src/main/java/com/example/osm_map/map/Constants.kt`
-(quota gratuit ~40 requêtes/min). En cas d'erreurs `ORS` dans les logs, en créer une sur
-openrouteservice.org.
-
-## 4. Travail à faire (démarche convenue)
-
-Dans l'ordre, pour le membre en charge du **serveur de navigation** (FastAPI/Python,
-cible Jetson Nano Super, OSRM/OSM, agent conversationnel) :
-
-1. **Tester cette application** sur téléphone et produire un **rapport de test**
-   (grille T1-T11 de `PROTOCOL.md` §2) : fonctionne bien / défaillances constatées.
-2. **Étudier puis essayer les deux scénarios d'intégration** (spécifiés dans `PROTOCOL.md`) :
-   - **Scénario 1** (`PROTOCOL.md` §5) : garder le serveur intact, adapter l'app —
-     l'app devient un écran de carte mis à jour par le serveur (guidage côté serveur).
-   - **Scénario 2** (`PROTOCOL.md` §4) : garder l'app intacte, adapter le serveur —
-     le serveur reçoit l'état de navigation émis par l'app (`nav_status`, 1 Hz) qui
-     alimente l'agent conversationnel (« temps restant ? distance restante ? »), et
-     expose le calcul d'itinéraire au format compatible ORS (plug-compatible, zéro
-     modification du moteur de l'app).
-3. **Retenir le scénario le plus fiable** au vu des essais.
-4. Plus tard, lors du développement de l'application centralisée **Planning Routing**
-   (dispatcheur, plannings multi-livreurs, OSRM/OSM) : réévaluer l'intérêt de déplacer
-   une partie du moteur de navigation au niveau central (`PROTOCOL.md` §6 — le message
-   `trips_list` déjà supporté par l'app est prévu pour la distribution des plannings).
-
-**Contrainte à respecter** : le moteur de navigation de l'app
-(`map/NavigationService.kt`, `map/MapLibreService.kt`, `map/OpenRouteService*.kt`,
-`ui/NavigationWidget.kt`, `gps/GpsManager.kt`) est réutilisé **tel quel** — toute
-évolution passe par l'orchestration ou des wrappers (voir `CLAUDE.md`).
-
-L'implémentation WebSocket complète d'origine (transport, reconnexion, routage JSON),
-réutilisable pour les deux scénarios, est consultable au commit **`dc8d2e1`**.
+Note : le format exact des messages WebSocket (`gps_update`, `add_destination`,
+`start_navigation`, `route`, `navigation_update`, etc.) est détaillé dans `PROTOCOL.md`.

@@ -90,7 +90,9 @@ class PhotoCaptureActivity : AppCompatActivity() {
 
     private fun takePhoto() {
         btnTakePhoto.isEnabled = false
-        btnTakePhoto.text = "Capture..."
+        // Le libelle dit ce qui se passe, au present, dans le meme
+        // vocabulaire que le bouton ("Take photo" -> "Taking photo...").
+        btnTakePhoto.text = "Taking photo..."
 
         val photoFile = File(cacheDir, "delivery_proof_${System.currentTimeMillis()}.jpg")
         val outputOptions = ImageCapture.OutputFileOptions.Builder(photoFile).build()
@@ -103,7 +105,7 @@ class PhotoCaptureActivity : AppCompatActivity() {
                     Log.d(TAG, "Photo sauvegardée: ${photoFile.absolutePath}")
                     runOnUiThread {
                         DeliveryActionService.sendPhotoTaken()
-                        Toast.makeText(this@PhotoCaptureActivity, "Photo envoyée ✓", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(this@PhotoCaptureActivity, "Photo sent", Toast.LENGTH_SHORT).show()
                         finish()
                     }
                 }
@@ -112,8 +114,8 @@ class PhotoCaptureActivity : AppCompatActivity() {
                     Log.e(TAG, "Erreur capture: ${exception.message}")
                     runOnUiThread {
                         btnTakePhoto.isEnabled = true
-                        btnTakePhoto.text = "📸  Prendre la photo"
-                        Toast.makeText(this@PhotoCaptureActivity, "Erreur photo", Toast.LENGTH_SHORT).show()
+                        btnTakePhoto.text = "Take photo"
+                        Toast.makeText(this@PhotoCaptureActivity, "Couldn't save the photo - try again", Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -135,9 +137,22 @@ class PhotoCaptureActivity : AppCompatActivity() {
             grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) {
             startCamera()
         } else {
-            Toast.makeText(this, "Permission caméra refusée", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, "Camera permission denied", Toast.LENGTH_SHORT).show()
             cancel()
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // Voir DeliveryActionService.isPhotoCaptureActive : empêche
+        // "show me the map"/"recenter" de fermer cet écran (et d'abandonner
+        // une photo en cours) tant qu'il est au premier plan.
+        DeliveryActionService.isPhotoCaptureActive = true
+    }
+
+    override fun onPause() {
+        super.onPause()
+        DeliveryActionService.isPhotoCaptureActive = false
     }
 
     override fun onDestroy() {

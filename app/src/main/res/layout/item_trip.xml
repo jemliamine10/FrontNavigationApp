@@ -1,138 +1,127 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<!--
+  Ligne de livraison — partagee par TripsListActivity (consultation) et
+  OrderDeliveriesActivity (reordonnancement).
+
+  Ce qui disparait par rapport a la version precedente, et pourquoi :
+   - la CardView (coins 16dp + marges + surface distincte). Une liste de
+     tournee est une SEQUENCE, pas une collection de blocs independants :
+     des lignes pleine largeur separees par un filet se lisent comme un
+     ordre, des cartes flottantes comme un tas. Ca supprime au passage le
+     bruit visuel (4 rayons de coin, 4 marges) sur un ecran regarde en
+     mouvement.
+   - la pastille de statut en majuscules 11sp. Elle etait posee en haut a
+     droite, exactement ou l'oeil cherche le nom du colis, et 11sp est
+     largement sous le plancher de lisibilite en cabine. Le statut est
+     maintenant porte par le filet vertical en bord d'attaque (couleur =
+     statut, visible sans lire) DOUBLE du mot ecrit a droite (la couleur
+     seule ne doit jamais etre le seul porteur d'une information).
+   - les icones @android:drawable/ic_menu_* devant le client et l'adresse.
+     Ce sont les icones systeme d'Android, d'une autre epoque graphique que
+     les icones de manoeuvre de l'app ; et elles n'ajoutaient rien, la
+     position de chaque ligne suffit a l'identifier.
+   - l'emoji colis. Remplace par un vrai encart de note (voir txtPackage).
+
+  Ce qui apparait : le NUMERO D'ARRET, en tete de ligne. C'est le seul
+  dispositif de numerotation justifie ici — une tournee est reellement
+  ordonnee, et c'est cet ordre que l'ecran de reordonnancement manipule.
+  OrderDeliveriesActivity prefixait jusqu'ici "1. " dans la chaine du nom ;
+  le numero a maintenant sa propre colonne, dans les deux ecrans.
+-->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="12dp"
-    app:cardCornerRadius="16dp"
-    app:cardElevation="0dp"
-    app:cardBackgroundColor="@color/bg_card">
+    android:orientation="vertical"
+    android:background="@color/cockpit_bg">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:padding="20dp">
+        android:orientation="horizontal"
+        android:minHeight="88dp"
+        android:gravity="center_vertical"
+        android:paddingStart="16dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="16dp">
 
-        <!-- Row 1 : nom + badge statut -->
-        <LinearLayout
-            android:layout_width="match_parent"
+        <!-- Filet de statut : teinte au bind (backgroundTintList) en vert /
+             rouge / gris. Toute la hauteur de la ligne, bord d'attaque. -->
+        <View
+            android:id="@+id/statusRail"
+            android:layout_width="3dp"
+            android:layout_height="match_parent"
+            android:minHeight="56dp"
+            android:background="@drawable/bg_status_rail" />
+
+        <TextView
+            android:id="@+id/txtStopNumber"
+            android:layout_width="40dp"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginBottom="12dp">
+            android:layout_marginStart="12dp"
+            android:gravity="start"
+            android:textAppearance="@style/TextAppearance.Cockpit.Value" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
 
             <TextView
                 android:id="@+id/txtTripName"
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:textSize="17sp"
-                android:textStyle="bold"
-                android:textColor="@color/text_primary"
+                android:textAppearance="@style/TextAppearance.Cockpit.Title"
                 android:maxLines="1"
                 android:ellipsize="end" />
 
             <TextView
-                android:id="@+id/txtStatus"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textSize="11sp"
-                android:textStyle="bold"
-                android:textAllCaps="true"
-                android:letterSpacing="0.06"
-                android:paddingStart="10dp"
-                android:paddingEnd="10dp"
-                android:paddingTop="4dp"
-                android:paddingBottom="4dp"
-                android:background="@drawable/bg_status_badge" />
-        </LinearLayout>
-
-        <!-- Séparateur orange fin -->
-        <View
-            android:layout_width="32dp"
-            android:layout_height="2dp"
-            android:background="@color/orange"
-            android:layout_marginBottom="12dp" />
-
-        <!-- Client -->
-        <LinearLayout
-            android:id="@+id/rowClient"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginBottom="6dp">
-
-            <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:src="@android:drawable/ic_menu_myplaces"
-                android:tint="@color/orange"
-                android:layout_marginEnd="8dp" />
-
-            <TextView
                 android:id="@+id/txtClient"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textSize="14sp"
-                android:textColor="@color/text_secondary" />
-        </LinearLayout>
-
-        <!-- Adresse -->
-        <LinearLayout
-            android:id="@+id/rowAddress"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:layout_marginBottom="6dp">
-
-            <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:src="@android:drawable/ic_menu_directions"
-                android:tint="@color/text_hint"
-                android:layout_marginEnd="8dp" />
+                android:layout_marginTop="2dp"
+                android:textAppearance="@style/TextAppearance.Cockpit.Body"
+                android:maxLines="1"
+                android:ellipsize="end" />
 
             <TextView
                 android:id="@+id/txtAddress"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:textSize="13sp"
-                android:textColor="@color/text_secondary"
+                android:layout_marginTop="2dp"
+                android:textAppearance="@style/TextAppearance.Cockpit.Body"
                 android:maxLines="2"
                 android:ellipsize="end" />
-        </LinearLayout>
 
-        <!-- Colis -->
-        <LinearLayout
-            android:id="@+id/rowPackage"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center_vertical"
-            android:background="@color/orange_light"
-            android:paddingStart="12dp"
-            android:paddingEnd="12dp"
-            android:paddingTop="8dp"
-            android:paddingBottom="8dp"
-            android:layout_marginTop="8dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="📦 "
-                android:textSize="14sp" />
-
+            <!-- Note de colis ("fragile", "ne pas retourner"...) : la seule
+                 ligne qui remonte en couleur d'accent, parce que c'est la
+                 seule que le chauffeur doit avoir lue AVANT de manipuler le
+                 colis. -->
             <TextView
                 android:id="@+id/txtPackage"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textSize="13sp"
-                android:textColor="@color/orange_dark"
-                android:textStyle="bold" />
+                android:layout_marginTop="8dp"
+                android:textAppearance="@style/TextAppearance.Cockpit.Body"
+                android:textColor="@color/brand_on_dark"
+                android:maxLines="2"
+                android:ellipsize="end" />
         </LinearLayout>
 
+        <TextView
+            android:id="@+id/txtStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:fontFamily="sans-serif-condensed"
+            android:textSize="16sp"
+            android:textStyle="bold" />
     </LinearLayout>
-</androidx.cardview.widget.CardView>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginStart="16dp"
+        android:background="@color/cockpit_line" />
+</LinearLayout>

@@ -1,9 +1,23 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
+    <uses-feature
+        android:name="android.hardware.camera"
+        android:required="false" />
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <!-- Découverte mDNS (NsdManager) des serveurs locaux sur le WiFi -->
+    <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <uses-permission android:name="android.permission.CHANGE_WIFI_MULTICAST_STATE" />
+    <!-- Serveur IA : auth vocale, appel audio, preuve de livraison -->
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <uses-permission android:name="android.permission.CAMERA" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"
+        tools:ignore="ForegroundServicesPolicy" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <application
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
@@ -14,19 +28,48 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.DeliveryApp"
         android:networkSecurityConfig="@xml/network_security_config">
-        <activity android:name=".ui.OrderDeliveriesActivity"/>
-        <!-- 🗺️ MainActivity : écran principal et point d'entrée de l'application.
-             Orientation verrouillée : la rotation détruisait/recréait l'activité
-             en pleine navigation (perte du tracé, du guidage et des marqueurs). -->
+        <!-- 🔐 LoginActivity : authentification vocale auprès du serveur IA.
+             Nouveau point d'entrée — lance MainActivity une fois identifié. -->
         <activity
-            android:name=".MainActivity"
+            android:name=".ui.LoginActivity"
             android:exported="true"
-            android:screenOrientation="portrait"
-            tools:ignore="LockedOrientationActivity">
+            android:theme="@style/Theme.DeliveryApp.Login"
+            android:windowSoftInputMode="stateVisible|adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+        <!-- Preuve de livraison : theme dedie (barres systeme transparentes)
+             pour que l'apercu camera aille jusqu'au bord de la dalle, le
+             chrome etant pose par-dessus en degrades. -->
+        <activity
+            android:name=".ui.PhotoCaptureActivity"
+            android:theme="@style/Theme.DeliveryApp.Camera" />
+        <activity android:name=".ui.TripsListActivity" />
+        <!-- Reordonnancement de la tournee. N'etait declaree NULLE PART :
+             ni ici, ni dans un menu, ni dans un startActivity — l'ecran
+             existait (OrderDeliveriesActivity.kt, glisser-deposer + suppression
+             par balayage, fonctionnel) mais etait injoignable, et un lancement
+             aurait leve ActivityNotFoundException. Declaree ici, atteinte
+             depuis l'en-tete de TripsListActivity. -->
+        <activity android:name=".ui.OrderDeliveriesActivity" />
+        <!-- 🗺️ MainActivity : écran principal, lancé après authentification vocale.
+             Orientation verrouillée : la rotation détruisait/recréait l'activité
+             en pleine navigation (perte du tracé, du guidage et des marqueurs). -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:screenOrientation="portrait"
+            tools:ignore="LockedOrientationActivity" />
+        <!-- 🔊 Service foreground pour la session audio avec le serveur IA -->
+        <service
+            android:name=".websocket.CallForegroundService"
+            android:foregroundServiceType="microphone"
+            android:exported="false" />
+        <!-- 📡 Service UDP local relayant les trames audio vers le WebSocket IA -->
+        <service
+            android:name=".websocket.AudioGatewayService"
+            android:exported="false" />
     </application>
 </manifest>

@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Bulle de bienvenue de l'écran de connexion — vraie bulle de dialogue
+  (pointe vers le haut, vers la mascotte) plutôt que le simple rectangle
+  arrondi de CardView utilisé jusqu'ici. Demande directe de l'utilisateur.
+
+  Deux calques : la pointe (petit triangle, taille fixe, ne s'étire jamais
+  avec le texte) dessinée en premier tout en haut, puis le corps arrondi
+  (étirable, comme avant) dessiné par-dessus avec un léger recouvrement
+  (10dp de décalage pour une pointe de 12dp de haut) pour souder les deux
+  sans jointure visible. La vue qui porte ce fond (greetingBubble dans
+  activity_login.xml) réserve 12dp de padding en haut pour laisser la place
+  à la pointe (voir le commentaire à cet endroit).
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:width="20dp"
+        android:height="12dp"
+        android:gravity="top|center_horizontal">
+        <vector
+            android:width="20dp"
+            android:height="12dp"
+            android:viewportWidth="20"
+            android:viewportHeight="12">
+            <path
+                android:pathData="M0,12 L10,0 L20,12 Z"
+                android:fillColor="@color/login_bubble_bg" />
+        </vector>
+    </item>
+    <item android:top="10dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/login_bubble_bg" />
+            <corners android:radius="18dp" />
+        </shape>
+    </item>
+</layer-list>

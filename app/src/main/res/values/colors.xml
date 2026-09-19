@@ -1,19 +1,106 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- ================================================================
+         PALETTE "ROUTEMATE" — rebrand du 15/09/2026, en remplacement de
+         la palette "cockpit" sombre du 12/09/2026 ci-dessous (conservée
+         en commentaire pour mémoire, pas en tant que valeurs actives).
+
+         Décision : retour à un chrome CLAIR (crème/teal/corail), assumé
+         en connaissance de cause du compromis que ça rouvre — le sombre
+         du 12/09 suivait la polarité négative recommandée par Google
+         "Design for Driving" pour la conduite de nuit. Ce compromis n'est
+         PAS résolu ici, juste choisi consciemment : le clair est ce que
+         montre le nouveau mascot (voir le concept RouteMate), et reste à
+         valider en conditions réelles de nuit sur l'Odroid — un futur
+         thème jour/nuit automatique reste la vraie réponse à terme.
+
+         Les NOMS de tokens ne changent pas (cockpit_bg, brand_on_dark,
+         etc.) : tout le reste de l'app — themes.xml, chaque layout, et
+         vraisemblablement les vues Kotlin dessinées en Canvas — résout
+         ses couleurs à travers ces noms, donc changer leurs VALEURS ici
+         re-thème l'app entière sans toucher un seul layout. Les noms
+         eux-mêmes ("_on_dark", "cockpit_*") sont désormais trompeurs et
+         méritent un renommage, mais ce n'est pas fait ici pour ne pas
+         casser toutes les références en même temps.
+
+         Contrastes recalculés (OKLCH -> sRGB, formule WCAG), même
+         plancher que le 12/09 : toutes les paires texte/icône ≥ 4.5:1
+         sur cockpit_bg. Détail par token ci-dessous.
+         ================================================================ -->
+    <color name="cockpit_bg">#FAF5EA</color>          <!-- fond d'écran (crème) -->
+    <color name="cockpit_surface">#EEE7DB</color>     <!-- barres, en-têtes -->
+    <color name="cockpit_raised">#FFFDFA</color>      <!-- cartes/dialogues — quasi blanc, plus clair que la surface (l'élévation se voit enfin à une ombre portée, possible maintenant que le fond est clair) -->
+    <color name="cockpit_line">#CEC6B9</color>        <!-- filets de séparation -->
+    <color name="cockpit_text">#1A2029</color>        <!-- 15.1:1 sur cockpit_bg -->
+    <color name="cockpit_text_dim">#3D4958</color>    <!-- 8.4:1 sur cockpit_bg -->
+
+    <!-- Accent fonctionnel de l'UI (boutons, liens, valeurs mises en avant) :
+         un teal foncé, SEUL accent utilisé pour des commandes interactives —
+         le corail du mascot (plus bas) reste réservé au personnage et à un
+         usage ponctuel, pas dispersé dans le chrome. 6.7:1 sur cockpit_bg. -->
+    <color name="brand_on_dark">#006166</color>
+
+    <!-- Statuts sur fond clair — mêmes teintes de famille que le 12/09,
+         réassombries pour rester lisibles sur crème plutôt qu'éclaircies
+         pour rester lisibles sur marine. -->
+    <color name="status_succeeded_on_dark">#0A6B1D</color>  <!-- 6.2:1 -->
+    <color name="status_failed_on_dark">#A50D1C</color>     <!-- 7.2:1 -->
+    <color name="status_planned_on_dark">#52555B</color>    <!-- 6.8:1 -->
+
+    <!-- Corail du mascot RouteMate — couleur de personnage (gilet, badges),
+         pas un second accent d'UI générale. Disponible pour un usage
+         ponctuel et délibéré (ex. le badge "succès" du mascot). 4.8:1 sur
+         cockpit_bg si jamais utilisé en texte/icône. -->
+    <color name="mascot_coral">#B8492E</color>
+
+    <!-- Voiles poses sur les surfaces claires que l'app ne dessine pas
+         (carte, apercu camera) pour y ancrer du texte de chrome. Memes
+         proportions alpha qu'avant, recalculees sur les nouvelles teintes
+         claires. -->
+    <color name="cockpit_scrim">#CCEEE7DB</color>
+    <color name="cockpit_scrim_solid">#F2EEE7DB</color>
+    <color name="cockpit_scrim_soft">#99FAF5EA</color>
+
+    <!-- ================================================================
+         Écran de connexion — fond crème avec un très léger voile vers le
+         bas plutôt que le dégradé marine -> noir d'origine (qui existait
+         pour faire respirer l'aura de l'orbe, remplacé par le mascot).
+         ================================================================ -->
+    <color name="login_bg_top">#FFFDF9</color>
+    <color name="login_bg_bottom">#E8E0D3</color>
+    <color name="login_bubble_bg">#FFFDFA</color>
+    <color name="login_text_secondary">#3D4958</color>
+    <color name="login_waveform_bar">#006166</color>
+
+    <!-- Teal de marque (surfaces claires : tracé de l'itinéraire sur la
+         carte, marqueurs) — remplace le bleu #1565C0 d'origine partout où
+         MapLibreService.kt (intouchable) lit ces tokens ; le fichier lui-
+         même n'est pas modifié, seules les valeurs qu'il résout changent. -->
+    <color name="brand">#007377</color>
+    <color name="brand_dark">#005155</color>
+    <color name="brand_light">#D5F2F2</color>
+
+    <!-- ================================================================
+         Palette "cockpit" sombre du 12/09/2026 — conservée en mémoire,
+         plus appliquée à aucun écran depuis le rebrand RouteMate du
+         15/09. Utile si un futur mode nuit automatique doit y revenir :
+         #080E1B / #111C30 / #1E2C48 / #27385A / #FFFFFF / #93A5C8 pour
+         les tokens cockpit_*, #4FA3F7 pour brand_on_dark, #22C55E /
+         #F87171 / #9CA3AF pour les statuts.
+         ================================================================ -->
+
+    <!-- ================================================================
+         Palette claire d'origine (pré-cockpit) — plus appliquée à aucun
+         écran, conservée pour compatibilité (voir note historique).
+         ================================================================ -->
     <color name="bg_main">#F5F6FA</color>
     <color name="bg_card">#FFFFFF</color>
     <color name="bg_input">#F0F1F5</color>
     <color name="divider">#E8E9F0</color>
-
-    <color name="orange">#FF6B35</color>
-    <color name="orange_dark">#E55A25</color>
-    <color name="orange_light">#FFF0EB</color>
-
     <color name="text_primary">#1A1D27</color>
     <color name="text_secondary">#6B7280</color>
     <color name="text_hint">#A0A5B8</color>
     <color name="white">#FFFFFF</color>
-
     <color name="status_delivered">#22C55E</color>
     <color name="status_delivered_bg">#F0FDF4</color>
     <color name="status_failed">#EF4444</color>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cockpit action icon, 24dp. Single-weight solid glyph, same visual
+     weight as the existing maneuver icons (ic_turn_left, ic_destination)
+     so the bottom bar and the guidance card read as one icon family.
+     Tinted at use site (cockpit_text / brand_on_dark / cockpit_bg). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M7,7h10v10H7z" />
+</vector>

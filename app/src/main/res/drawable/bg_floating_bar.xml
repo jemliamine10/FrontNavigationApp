@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Barre d'actions flottante du bas de l'ecran de conduite. Posee SUR la
+  carte (voir MainActivity) et plus dans une rangee qui lui vole de la
+  hauteur : le filet et les coins arrondis disent qu'elle flotte, la
+  surface quasi opaque garantit que le texte reste lisible quelle que soit
+  la rue qui defile dessous. Pas d'ombre portee (elevation) : sur un fond
+  sombre une ombre ne se voit pas, c'est le filet qui fait le detourage.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <solid android:color="@color/cockpit_scrim_solid" />
+    <stroke android:width="1dp" android:color="@color/cockpit_line" />
+    <corners android:radius="24dp" />
+</shape>

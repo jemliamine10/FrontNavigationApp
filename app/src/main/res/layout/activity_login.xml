@@ -1,61 +1,196 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Écran de connexion vocale — fond clair dédié (Theme.DeliveryApp.Login,
+  voir themes.xml + AndroidManifest.xml ; aucun autre écran n'est affecté).
+  Rebrand RouteMate du 15/09/2026 : fond crème + mascot au lieu du dégradé
+  marine + orbe (voir la note en tête de colors.xml). L'AssistantAvatarView
+  ci-dessous reste l'ancien composant orbe le temps de câbler la vue mascot —
+  prochaine étape, pas encore faite ici.
+  Reconstruit à partir du concept de recherche (docs welcome-screen-concept.html)
+  après retour direct de l'utilisateur sur l'écart entre ce concept et l'ancien
+  écran clair encore en place : suppression du champ de saisie manuelle visible
+  (il n'a jamais été câblé à un vrai traitement de soumission — vérifié dans
+  LoginActivity.kt, aucun click listener sur btnValidate — l'auth est 100%
+  vocale aujourd'hui), remplacé par un vrai indicateur d'écoute (barres audio
+  animées, VoiceWaveformView) et un statut en gros texte "glanceable" plutôt
+  qu'une petite ligne, conformément aux specs Google "Design for Driving"
+  pour écrans embarqués (texte principal ~32sp, contraste élevé, polarité
+  négative). Un vrai mode de secours manuel (avec une vraie soumission au
+  serveur) resterait un sujet séparé si le besoin s'en confirme un jour.
+-->
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_main"
     android:fillViewport="true">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="32dp"
-        android:gravity="center_horizontal">
+        android:padding="32dp">
 
-        <!-- Logo / Icône -->
-        <FrameLayout
-            android:layout_width="96dp"
-            android:layout_height="96dp"
-            android:layout_marginTop="64dp"
-            android:layout_marginBottom="32dp"
-            android:background="@drawable/bg_circle_orange">
+        <!-- Espaceurs haut/bas à poids égal : centrent le contenu verticalement
+             tout en restant scrollables si un jour le contenu dépasse un petit
+             écran (fillViewport="true" ci-dessus rend ce classique Android
+             fonctionnel). -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
 
-            <ImageView
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:layout_gravity="center"
-                android:src="@android:drawable/ic_menu_directions"
-                android:tint="@color/white" />
-        </FrameLayout>
-
-        <!-- Titre -->
-        <TextView
-            android:layout_width="wrap_content"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Bienvenue"
-            android:textSize="32sp"
-            android:textColor="@color/text_primary"
-            android:textStyle="bold"
-            android:letterSpacing="0.02"
-            android:layout_marginBottom="8dp" />
+            android:orientation="vertical"
+            android:gravity="center_horizontal">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Identifiez-vous pour commencer"
-            android:textSize="16sp"
-            android:textColor="@color/text_secondary"
-            android:layout_marginBottom="48dp" />
+            <!-- Avatar de l'assistant mascotte — pop-in + "respire" à
+                 l'arrivée sur l'écran (voir AssistantAvatarView.kt /
+                 LoginActivity.onCreate : playPopIn()). Boîte rectangulaire
+                 170x300dp depuis la note de version v5 dans
+                 AssistantAvatarView.kt : demande directe de l'utilisateur de
+                 voir le personnage EN ENTIER sur cet écran précisément
+                 (casquette, gilet, colis, queue) plutôt que le visage seul —
+                 l'écran de login est le seul contexte non-docked de cette
+                 vue, donc le seul où le corps entier a un usage (le rectangle
+                 remplace le carré 200x200dp de la version orbe, qui n'avait
+                 pas besoin de hauteur supplémentaire). -->
+            <com.example.osm_map.ui.AssistantAvatarView
+                android:id="@+id/assistantAvatar"
+                android:layout_width="170dp"
+                android:layout_height="300dp"
+                android:layout_marginBottom="0dp" />
 
-        <!-- Card formulaire -->
+            <!-- Bulle de bienvenue — l'orbe "dit bonjour" à l'ouverture, puis
+                 s'efface (voir LoginActivity.hideGreeting()) dès que l'écoute
+                 démarre pour laisser place au gros statut ci-dessous, comme
+                 dans le concept (état "Arrivée" → "Écoute"). Vraie bulle de
+                 dialogue depuis le 16/09/2026 (bg_speech_bubble.xml, pointe
+                 vers le haut vers la mascotte) plutôt que le rectangle
+                 arrondi de CardView — demande directe de l'utilisateur.
+                 FrameLayout plutôt que CardView : greetingBubble est typé en
+                 simple View dans LoginActivity.kt (alpha/scaleX/scaleY/
+                 postDelayed uniquement), donc rien à changer côté Kotlin.
+                 paddingTop=12dp réservé pour la pointe du fond (voir le
+                 commentaire dans bg_speech_bubble.xml) : sans cette marge,
+                 le texte empiéterait sur la pointe au lieu de rester dans
+                 le corps arrondi en dessous. -->
+            <FrameLayout
+                android:id="@+id/greetingBubble"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="28dp"
+                android:paddingTop="12dp"
+                android:elevation="6dp"
+                android:alpha="0"
+                android:scaleX="0.7"
+                android:scaleY="0.7"
+                android:background="@drawable/bg_speech_bubble">
+
+                <TextView
+                    android:id="@+id/txtGreeting"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="20dp"
+                    android:paddingEnd="20dp"
+                    android:paddingTop="14dp"
+                    android:paddingBottom="14dp"
+                    android:text="Hello! Ready to hit the road?"
+                    android:textSize="16sp"
+                    android:textStyle="bold"
+                    android:textColor="@color/cockpit_text" />
+            </FrameLayout>
+
+            <!-- Statut "glanceable" — remplace la bulle une fois l'écoute
+                 démarrée ("Say your serial number") puis l'identification
+                 réussie ("Identification successful!"), voir
+                 LoginActivity.showHeadline(). Gros texte lisible d'un coup
+                 d'œil plutôt qu'une petite ligne secondaire. -->
+            <TextView
+                android:id="@+id/txtHeadline"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="30sp"
+                android:textStyle="bold"
+                android:textColor="@color/cockpit_text"
+                android:gravity="center"
+                android:visibility="gone"
+                android:layout_marginBottom="10dp" />
+
+            <TextView
+                android:id="@+id/txtSubStatus"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textSize="16sp"
+                android:textColor="@color/login_text_secondary"
+                android:gravity="center"
+                android:visibility="gone"
+                android:layout_marginBottom="20dp" />
+
+            <!-- Indicateur d'écoute réel (barres audio) — remplace l'ancien
+                 spinner générique pendant que le micro écoute activement,
+                 voir VoiceWaveformView.kt. -->
+            <com.example.osm_map.ui.VoiceWaveformView
+                android:id="@+id/voiceWaveform"
+                android:layout_width="140dp"
+                android:layout_height="32dp"
+                android:visibility="gone"
+                android:layout_marginBottom="8dp" />
+
+            <!-- Petit statut initial (avant que l'écoute démarre : connexion
+                 WebSocket, erreurs de connexion/reconnexion...) — conservé
+                 discret, sous la bulle, comme dans l'état "Arrivée" du
+                 concept ("Connexion à l'assistant..."). -->
+            <LinearLayout
+                android:id="@+id/statusContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center"
+                android:visibility="gone"
+                android:layout_marginTop="4dp">
+
+                <ProgressBar
+                    android:id="@+id/progressBar"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_marginEnd="12dp"
+                    android:indeterminateTint="@color/login_waveform_bar"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/txtStatus"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:textSize="14sp"
+                    android:textColor="@color/login_text_secondary"
+                    android:gravity="center" />
+            </LinearLayout>
+
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <!-- Formulaire de saisie manuelle hérité — laissé dans le layout tel
+             quel (ids intacts) pour ne pas toucher aux findViewById existants
+             dans LoginActivity.kt, mais définitivement masqué : ce champ n'a
+             jamais eu de vrai traitement de soumission câblé (aucun click
+             listener sur btnValidate dans le code), l'auth vocale est le seul
+             chemin réel. Le montrer derrière un lien "saisir manuellement"
+             comme le suggérait le concept aurait affiché un bouton qui ne
+             fait rien — pire qu'une absence pure et simple sur un écran que
+             regarde un chauffeur. -->
         <androidx.cardview.widget.CardView
+            android:visibility="gone"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             app:cardCornerRadius="20dp"
             app:cardElevation="0dp"
-            app:cardBackgroundColor="@color/bg_card"
-            android:layout_marginBottom="24dp">
+            app:cardBackgroundColor="@color/bg_card">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -66,7 +201,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Numéro de série"
+                    android:text="Serial number"
                     android:textSize="13sp"
                     android:textColor="@color/text_secondary"
                     android:textAllCaps="true"
@@ -78,9 +213,9 @@
                     style="@style/Widget.App.TextInput"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="Ex: 00123"
+                    android:hint="e.g. 00123"
                     app:startIconDrawable="@android:drawable/ic_menu_myplaces"
-                    app:startIconTint="@color/orange"
+                    app:startIconTint="@color/brand"
                     android:layout_marginBottom="24dp">
 
                     <com.google.android.material.textfield.TextInputEditText
@@ -95,40 +230,13 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnValidate"
-                    style="@style/Widget.App.Button.Orange"
+                    style="@style/Widget.App.Button.Brand"
                     android:layout_width="match_parent"
                     android:layout_height="56dp"
-                    android:text="Se connecter" />
+                    android:text="Sign in" />
 
             </LinearLayout>
         </androidx.cardview.widget.CardView>
-
-        <!-- Statut -->
-        <LinearLayout
-            android:id="@+id/statusContainer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:gravity="center"
-            android:visibility="gone"
-            android:layout_marginTop="8dp">
-
-            <ProgressBar
-                android:id="@+id/progressBar"
-                android:layout_width="20dp"
-                android:layout_height="20dp"
-                android:layout_marginEnd="12dp"
-                android:indeterminateTint="@color/orange"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/txtStatus"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:textSize="14sp"
-                android:textColor="@color/text_secondary"
-                android:gravity="center" />
-        </LinearLayout>
 
     </LinearLayout>
 </ScrollView>

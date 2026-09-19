@@ -1,3 +1,7 @@
 <resources>
-    <string name="app_name">osm_map</string>
+    <!-- "RouteMate" is the name already used for this rebrand (see the
+         "ROUTEMATE" palette header comment in colors.xml, dated 15/09/2026).
+         Different from the original app's "osm_map" label so the two icons
+         are distinguishable on the home screen once both are installed. -->
+    <string name="app_name">RouteMate</string>
 </resources>

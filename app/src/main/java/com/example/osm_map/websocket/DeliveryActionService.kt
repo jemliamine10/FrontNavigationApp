@@ -40,11 +40,24 @@ object DeliveryActionService {
     /** Afficher la liste des livraisons sur la carte */
     var onShowDeliveriesList: (() -> Unit)? = null
 
+    /** Ouvrir la liste complète des instructions turn-by-turn */
+    var onShowTurnByTurn: (() -> Unit)? = null
+
     /** Marquer un trip comme livré */
     var onMarkDelivered: ((tripId: String) -> Unit)? = null
 
     /** Marquer un trip comme échoué */
     var onMarkFailed: ((tripId: String) -> Unit)? = null
+
+    /**
+     * Vrai pendant que PhotoCaptureActivity est au premier plan (preuve de
+     * livraison en cours). Ajouté (2026-09-18) pour que la commande vocale
+     * "show me the map"/"recenter" (voir onRecenter, MainActivity) ne
+     * ferme jamais cet écran par accident et n'abandonne pas une photo en
+     * cours -- PhotoCaptureActivity le met à jour dans ses propres
+     * onResume()/onPause().
+     */
+    var isPhotoCaptureActive: Boolean = false
 
     /**
      * Le serveur demande une preuve de livraison (mode = delivery_confirmation).
@@ -128,6 +141,15 @@ object DeliveryActionService {
             "com.avvc.maps.action.STOP_NAVIGATION" -> onStopNavigation?.invoke()
             "com.avvc.maps.action.RECENTER" -> onRecenter?.invoke()
             "com.avvc.maps.action.SHOW_DELIVERIES_LIST" -> onShowDeliveriesList?.invoke()
+            "com.avvc.maps.action.SHOW_TURN_BY_TURN" -> onShowTurnByTurn?.invoke()
+            // MARK_DELIVERED / MARK_FAILED delibemment non gerees ici : voir
+            // session_progress_notes.md -- confirmer une livraison par la
+            // voix AVANT que l'arrivee soit detectee ne doit pas etre
+            // possible. La confirmation vocale reelle passe deja par
+            // DeliveryConfirmationHandler (yes/no + code de raison) une
+            // fois l'arrivee detectee ; onMarkDelivered/onMarkFailed
+            // restent definis ci-dessus pour un usage futur eventuel, mais
+            // rien ne doit les invoquer via external_control pour l'instant.
             else -> Log.w(TAG, "Action external_control inconnue: $action")
         }
     }
@@ -196,11 +218,13 @@ object DeliveryActionService {
         onStopNavigation           = null
         onRecenter                 = null
         onShowDeliveriesList       = null
+        onShowTurnByTurn           = null
         onMarkDelivered            = null
         onMarkFailed               = null
         onAskPhoto                 = null
         onDeliveryConfirmationDone = null
         onModeChanged              = null
+        isPhotoCaptureActive       = false
         Log.d(TAG, "DeliveryActionService réinitialisé")
     }
 }

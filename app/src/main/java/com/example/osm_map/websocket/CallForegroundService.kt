@@ -58,6 +58,9 @@ class CallForegroundService : LifecycleService() {
 
     private var notificationUpdateJob: Job? = null
 
+    // DEBUG ENTRY POINT -- remove together with DebugCommandReceiver.kt
+    private var debugReceiver: android.content.BroadcastReceiver? = null
+
     // ----------------------------------------------------------------
     // Cycle de vie
     // ----------------------------------------------------------------
@@ -66,6 +69,8 @@ class CallForegroundService : LifecycleService() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
+        // DEBUG ENTRY POINT -- remove together with DebugCommandReceiver.kt
+        debugReceiver = DebugCommandReceiver.register(this)
     }
 
     @RequiresPermission(Manifest.permission.RECORD_AUDIO)
@@ -94,6 +99,8 @@ class CallForegroundService : LifecycleService() {
         super.onDestroy()
         stopNotificationKeepAlive()
         WebSocketAudioService.stopCall()
+        // DEBUG ENTRY POINT -- remove together with DebugCommandReceiver.kt
+        DebugCommandReceiver.unregister(this, debugReceiver)
     }
 
     override fun onBind(intent: Intent): IBinder? = super.onBind(intent)

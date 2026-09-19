@@ -1,44 +1,209 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+
+    <!-- ================================================================
+         THÈME DE BASE — chrome clair "RouteMate", appliqué à toute l'app
+         (rebrand du 15/09/2026 — voir la note en tête de colors.xml ; le
+         chrome sombre "cockpit" du 12/09 reste documenté là-bas mais
+         n'est plus actif). La carte et l'aperçu caméra restent les seules
+         surfaces que l'app ne dessine pas elle-même ; tout le reste vient
+         de ce thème.
+
+         Parent repassé à la variante Light : les AlertDialog, les
+         BottomSheetDialog (TurnByTurnSheet) et les popups de menu en
+         héritent tous (via le thème de l'activité), donc leurs défauts
+         Material (ripples, soulignés de champ, etc.) redeviennent
+         cohérents avec un fond clair sans avoir à les styler à la main.
+         ================================================================ -->
     <style name="Theme.DeliveryApp" parent="Theme.MaterialComponents.Light.NoActionBar">
-        <item name="colorPrimary">@color/orange</item>
-        <item name="colorPrimaryVariant">@color/orange_dark</item>
-        <item name="colorOnPrimary">@color/white</item>
-        <item name="android:windowBackground">@color/bg_main</item>
-        <item name="android:statusBarColor">@color/white</item>
+        <item name="colorPrimary">@color/brand_on_dark</item>
+        <item name="colorPrimaryVariant">@color/brand</item>
+        <item name="colorOnPrimary">@color/cockpit_bg</item>
+        <item name="colorSecondary">@color/brand_on_dark</item>
+        <item name="colorSurface">@color/cockpit_surface</item>
+        <item name="colorOnSurface">@color/cockpit_text</item>
+        <item name="android:colorBackground">@color/cockpit_bg</item>
+        <item name="android:windowBackground">@color/cockpit_bg</item>
+        <item name="android:textColorPrimary">@color/cockpit_text</item>
+        <item name="android:textColorSecondary">@color/cockpit_text_dim</item>
+        <item name="android:statusBarColor">@color/cockpit_surface</item>
+        <item name="android:navigationBarColor">@color/cockpit_bg</item>
+        <!-- Icônes de barre de statut sombres : le chrome est clair
+             désormais — des icônes blanches y seraient invisibles. -->
         <item name="android:windowLightStatusBar">true</item>
+        <item name="alertDialogTheme">@style/Theme.Cockpit.Dialog</item>
+        <item name="materialAlertDialogTheme">@style/Theme.Cockpit.Dialog</item>
+        <item name="bottomSheetDialogTheme">@style/Theme.Cockpit.BottomSheet</item>
     </style>
 
-    <!-- Bouton orange principal -->
-    <style name="Widget.App.Button.Orange" parent="Widget.MaterialComponents.Button">
-        <item name="backgroundTint">@color/orange</item>
-        <item name="android:textColor">@color/white</item>
+    <!-- Écran de connexion vocale : même système, énergie différente —
+         l'orbe y est grand, respire et déploie son aura, alors qu'il est
+         ancré et immobile sur la carte. Seul le fond change (halo radial
+         centré sur l'orbe) ; tout le reste vient du thème de base, qui est
+         maintenant sombre lui aussi (avant cette passe, ce style était le
+         SEUL îlot sombre de l'app). -->
+    <style name="Theme.DeliveryApp.Login">
+        <item name="android:windowBackground">@drawable/bg_login_gradient</item>
+        <item name="android:statusBarColor">@color/login_bg_top</item>
+        <item name="android:navigationBarColor">@color/login_bg_bottom</item>
+    </style>
+
+    <!-- Prise de photo : l'aperçu caméra occupe tout l'écran, le chrome
+         (en-tête, barre de boutons) est posé par-dessus en voiles sombres.
+         Barres système transparentes pour que l'image aille jusqu'au bord. -->
+    <style name="Theme.DeliveryApp.Camera">
+        <item name="android:windowBackground">@android:color/black</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+    </style>
+
+    <!-- Dialogues : mêmes surfaces que le reste du chrome. Coins à 20dp,
+         comme les blocs de contenu des listes (pas 4dp Material par
+         défaut). -->
+    <style name="Theme.Cockpit.Dialog" parent="ThemeOverlay.MaterialComponents.Dialog.Alert">
+        <item name="colorPrimary">@color/brand_on_dark</item>
+        <item name="colorSurface">@color/cockpit_raised</item>
+        <item name="colorOnSurface">@color/cockpit_text</item>
+        <item name="android:colorBackground">@color/cockpit_raised</item>
+        <item name="android:textColorPrimary">@color/cockpit_text</item>
+        <item name="android:textColorSecondary">@color/cockpit_text_dim</item>
+        <item name="buttonBarPositiveButtonStyle">@style/Widget.Cockpit.DialogButton</item>
+        <item name="buttonBarNegativeButtonStyle">@style/Widget.Cockpit.DialogButton</item>
+        <item name="buttonBarNeutralButtonStyle">@style/Widget.Cockpit.DialogButton</item>
+        <item name="shapeAppearanceMediumComponent">@style/ShapeAppearance.Cockpit.Dialog</item>
+    </style>
+
+    <style name="ShapeAppearance.Cockpit.Dialog" parent="ShapeAppearance.MaterialComponents.MediumComponent">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">20dp</item>
+    </style>
+
+    <!-- Boutons de dialogue : 16sp (plancher de lisibilité en cabine) et
+         casse normale plutôt que les majuscules Material par défaut — un
+         chauffeur lit "Succeeded", pas "SUCCEEDED". -->
+    <!-- Parent AppCompat et non Material : c'est androidx.appcompat.app.
+         AlertDialog qui construit ces boutons (toute l'app utilise
+         AlertDialog.Builder), et il les gonfle en AppCompatButton. Un style
+         Widget.MaterialComponents.Button.* pose sur un AppCompatButton
+         emmene avec lui un fond de forme Material que cette vue ne sait pas
+         appliquer, et c'est exactement le dialogue d'arrivee, que le chauffeur
+         ne peut pas contourner (setCancelable(false)). -->
+    <style name="Widget.Cockpit.DialogButton" parent="Widget.AppCompat.Button.ButtonBar.AlertDialog">
         <item name="android:textSize">16sp</item>
-        <item name="android:letterSpacing">0.05</item>
-        <item name="cornerRadius">14dp</item>
-        <item name="android:paddingTop">16dp</item>
-        <item name="android:paddingBottom">16dp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:textColor">@color/brand_on_dark</item>
+        <item name="android:minHeight">52dp</item>
+    </style>
+
+    <style name="Theme.Cockpit.BottomSheet" parent="Theme.MaterialComponents.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.Cockpit.BottomSheet</item>
+        <item name="android:textColorPrimary">@color/cockpit_text</item>
+        <item name="android:textColorSecondary">@color/cockpit_text_dim</item>
+    </style>
+
+    <style name="Widget.Cockpit.BottomSheet" parent="Widget.MaterialComponents.BottomSheet.Modal">
+        <item name="backgroundTint">@color/cockpit_surface</item>
+    </style>
+
+    <!-- ================================================================
+         ÉCHELLE TYPOGRAPHIQUE
+
+         Deux familles, toutes deux déjà présentes sur l'appareil (aucune
+         police à télécharger, aucun poids ajouté au bundle) :
+
+         - sans-serif-condensed pour les valeurs d'instrument et les titres
+           d'écran. C'est le vocabulaire des combinés d'instruments et de la
+           signalétique routière, et le condensé gagne la largeur qu'il faut
+           pour faire tenir "12 min · arrival 10:42" à 24sp sur une dalle en
+           portrait.
+         - sans-serif / -medium pour les noms, adresses et commandes, qui
+           sont de la prose et pas des valeurs.
+
+         Tailles : 34 / 24 / 20 / 16sp. RIEN en dessous de 16sp sur du texte
+         que le chauffeur lit — ce qui condamne les trois sur-titres 11sp en
+         majuscules espacées de l'ancienne version ("MY DELIVERIES",
+         "PROOF OF DELIVERY"), illisibles d'un coup d'œil et purement
+         décoratifs : l'information qu'ils portaient est déjà dans le titre
+         juste en dessous.
+         ================================================================ -->
+    <style name="TextAppearance.Cockpit.Instrument" parent="TextAppearance.MaterialComponents.Headline4">
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">34sp</item>
+        <item name="android:textColor">@color/cockpit_text</item>
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+
+    <style name="TextAppearance.Cockpit.Headline" parent="TextAppearance.MaterialComponents.Headline5">
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">24sp</item>
+        <item name="android:textColor">@color/cockpit_text</item>
+    </style>
+
+    <style name="TextAppearance.Cockpit.Title" parent="TextAppearance.MaterialComponents.Subtitle1">
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:textColor">@color/cockpit_text</item>
+    </style>
+
+    <style name="TextAppearance.Cockpit.Body" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textColor">@color/cockpit_text_dim</item>
+    </style>
+
+    <!-- Valeurs numériques en ligne (compteurs, numéros d'arrêt) — même
+         famille condensée que les instruments, à la taille du corps. -->
+    <style name="TextAppearance.Cockpit.Value" parent="TextAppearance.MaterialComponents.Body1">
+        <item name="android:fontFamily">sans-serif-condensed</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textSize">20sp</item>
+        <item name="android:textColor">@color/brand_on_dark</item>
+    </style>
+
+    <!-- ================================================================
+         COMMANDES — hauteur 76dp minimum (spec Google "Design for
+         Driving" rappelée dans DESIGN.md : cible tactile >= 76x76dp), texte
+         16sp en casse normale.
+         ================================================================ -->
+    <style name="Widget.App.Button.Brand" parent="Widget.MaterialComponents.Button">
+        <item name="backgroundTint">@color/brand_on_dark</item>
+        <item name="android:textColor">@color/cockpit_bg</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="cornerRadius">16dp</item>
+        <item name="android:minHeight">76dp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="elevation">0dp</item>
+    </style>
+
+    <!-- Commande secondaire. Remplie, et pas seulement cerclee : elle est
+         posee sur un apercu camera (ecran de preuve de livraison), ou un
+         simple filet sombre disparait des que le colis photographie est
+         clair. Le remplissage lui donne une surface a elle. -->
+    <style name="Widget.App.Button.Outline" parent="Widget.MaterialComponents.Button.OutlinedButton">
+        <item name="backgroundTint">@color/cockpit_raised</item>
+        <item name="strokeColor">@color/cockpit_line</item>
+        <item name="strokeWidth">1.5dp</item>
+        <item name="android:textColor">@color/cockpit_text</item>
+        <item name="android:textSize">16sp</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="cornerRadius">16dp</item>
+        <item name="android:minHeight">76dp</item>
         <item name="android:fontFamily">sans-serif-medium</item>
     </style>
 
-    <!-- Bouton outline -->
-    <style name="Widget.App.Button.Outline" parent="Widget.MaterialComponents.Button.OutlinedButton">
-        <item name="strokeColor">@color/orange</item>
-        <item name="android:textColor">@color/orange</item>
-        <item name="android:textSize">16sp</item>
-        <item name="cornerRadius">14dp</item>
-        <item name="android:paddingTop">16dp</item>
-        <item name="android:paddingBottom">16dp</item>
-    </style>
-
-    <!-- Input field -->
+    <!-- Champ de saisie hérité (formulaire manuel masqué de l'écran de
+         connexion) — conservé pour que le layout continue de résoudre le
+         style, remis sur les surfaces sombres. -->
     <style name="Widget.App.TextInput" parent="Widget.MaterialComponents.TextInputLayout.OutlinedBox">
-        <item name="boxStrokeColor">@color/orange</item>
-        <item name="hintTextColor">@color/orange</item>
-        <item name="boxCornerRadiusTopStart">14dp</item>
-        <item name="boxCornerRadiusTopEnd">14dp</item>
-        <item name="boxCornerRadiusBottomStart">14dp</item>
-        <item name="boxCornerRadiusBottomEnd">14dp</item>
-        <item name="boxBackgroundColor">@color/bg_input</item>
+        <item name="boxStrokeColor">@color/brand_on_dark</item>
+        <item name="hintTextColor">@color/brand_on_dark</item>
+        <item name="boxCornerRadiusTopStart">16dp</item>
+        <item name="boxCornerRadiusTopEnd">16dp</item>
+        <item name="boxCornerRadiusBottomStart">16dp</item>
+        <item name="boxCornerRadiusBottomEnd">16dp</item>
+        <item name="boxBackgroundColor">@color/cockpit_raised</item>
     </style>
 </resources>

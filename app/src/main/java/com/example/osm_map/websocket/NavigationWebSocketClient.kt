@@ -79,11 +79,25 @@ data class MapStateResponse(
     val current_destination_index: Int?
 )
 
+// Une manoeuvre a venir, pour l'affichage complet virage-par-virage (liste
+// TurnByTurnSheet) -- distinct de NavigationUpdateResponse qui ne porte
+// que la manoeuvre COURANTE. Envoyée une seule fois par (re)calcul de
+// route dans RouteResponse/RouteRecalculatedResponse.steps ; la position
+// dans la liste est suivie via NavigationUpdateResponse.current_step_index,
+// pas re-envoyée à chaque tick GPS.
+data class RouteStepInfo(
+    @SerializedName("instruction") val instruction: String,
+    @SerializedName("distance_m") val distance_m: Double,
+    @SerializedName("duration_s") val duration_s: Double,
+    @SerializedName("maneuver_type") val maneuver_type: String
+)
+
 data class RouteResponse(
     val geometry: GeoJsonGeometry,
     val total_distance_m: Double,
     val total_duration_s: Double,
-    val destination_name: String
+    val destination_name: String,
+    val steps: List<RouteStepInfo> = emptyList()
 )
 
 data class NavigationUpdateResponse(
@@ -93,7 +107,20 @@ data class NavigationUpdateResponse(
     val next_maneuver: String,
     val remaining_duration_s: Double,
     val remaining_distance_m: Double,
-    val matched_position: Coordinate?
+    val matched_position: Coordinate?,
+    // ETA pour TOUTE la tournee restante (etape courante + chaque etape
+    // future), pas seulement la destination en cours -- null seulement si
+    // le serveur n'a pas reussi a le calculer (echec OSRM /table), pas
+    // "pas d'autre livraison" (voir stops_remaining_after_current pour ça).
+    // Gson met null si absent du JSON, donc un serveur pas encore mis à
+    // jour ne casse rien ici.
+    val tour_remaining_duration_s: Double? = null,
+    val tour_remaining_distance_m: Double? = null,
+    val stops_remaining_after_current: Int = 0,
+    // Index dans la liste RouteResponse/RouteRecalculatedResponse.steps la
+    // plus récente -- permet à TurnByTurnSheet de surligner/faire défiler
+    // jusqu'à l'étape courante sans recevoir toute la liste à chaque tick.
+    val current_step_index: Int = 0
 )
 
 data class ArrivalResponse(
@@ -106,7 +133,8 @@ data class RouteRecalculatedResponse(
     val total_distance_m: Double,
     val total_duration_s: Double,
     val destination_name: String,
-    val reason: String
+    val reason: String,
+    val steps: List<RouteStepInfo> = emptyList()
 )
 
 data class ErrorResponse(

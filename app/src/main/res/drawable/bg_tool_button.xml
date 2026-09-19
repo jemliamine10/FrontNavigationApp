@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Bouton outil flottant (colonne de gauche sur la carte). Rond, comme les
+  boutons flottants de Google Maps, et surtout comme le reste du vocabulaire
+  de cette app : geometrie exacte + lumiere directionnelle, la meme grammaire
+  que l'orbe (voir DESIGN.md).
+-->
+<ripple xmlns:android="http://schemas.android.com/apk/res/android"
+    android:color="@color/cockpit_line">
+    <item android:id="@android:id/mask">
+        <shape android:shape="oval">
+            <solid android:color="#FFFFFFFF" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="oval">
+            <solid android:color="@color/cockpit_scrim_solid" />
+            <stroke android:width="1dp" android:color="@color/cockpit_line" />
+        </shape>
+    </item>
+</ripple>

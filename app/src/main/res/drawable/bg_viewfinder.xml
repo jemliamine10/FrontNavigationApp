@@ -1,35 +1,44 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Viseur de la preuve de livraison : quatre equerres de cadrage.
+
+  Etaient en #FF6B35 (orange) — un second accent qui contredisait la regle
+  "une seule couleur d'accent" de DESIGN.md, et le seul orange restant dans
+  l'app. Passees en blanc translucide : le cadre est pose sur une image
+  camera dont on ne connait pas la couleur, et un bleu de marque sur une
+  porte bleue disparait. Le blanc reste lisible sur n'importe quel fond,
+  et le cadrage est une aide fonctionnelle, pas un element de marque.
+
+  Les encarts de 180dp supposent une vue de 220dp (voir
+  activity_photo_capture.xml) : 220 - 180 = 40dp de branche par equerre.
+-->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Coin haut-gauche -->
     <item android:top="0dp" android:left="0dp" android:bottom="180dp" android:right="180dp">
         <shape android:shape="rectangle">
-            <stroke android:color="#FF6B35" android:width="3dp" />
+            <stroke android:color="#D9FFFFFF" android:width="2dp" />
             <solid android:color="@android:color/transparent" />
-            <corners android:topLeftRadius="8dp" />
+            <corners android:topLeftRadius="10dp" />
         </shape>
     </item>
-    <!-- Coin haut-droit -->
     <item android:top="0dp" android:left="180dp" android:bottom="180dp" android:right="0dp">
         <shape android:shape="rectangle">
-            <stroke android:color="#FF6B35" android:width="3dp" />
+            <stroke android:color="#D9FFFFFF" android:width="2dp" />
             <solid android:color="@android:color/transparent" />
-            <corners android:topRightRadius="8dp" />
+            <corners android:topRightRadius="10dp" />
         </shape>
     </item>
-    <!-- Coin bas-gauche -->
     <item android:top="180dp" android:left="0dp" android:bottom="0dp" android:right="180dp">
         <shape android:shape="rectangle">
-            <stroke android:color="#FF6B35" android:width="3dp" />
+            <stroke android:color="#D9FFFFFF" android:width="2dp" />
             <solid android:color="@android:color/transparent" />
-            <corners android:bottomLeftRadius="8dp" />
+            <corners android:bottomLeftRadius="10dp" />
         </shape>
     </item>
-    <!-- Coin bas-droit -->
     <item android:top="180dp" android:left="180dp" android:bottom="0dp" android:right="0dp">
         <shape android:shape="rectangle">
-            <stroke android:color="#FF6B35" android:width="3dp" />
+            <stroke android:color="#D9FFFFFF" android:width="2dp" />
             <solid android:color="@android:color/transparent" />
-            <corners android:bottomRightRadius="8dp" />
+            <corners android:bottomRightRadius="10dp" />
         </shape>
     </item>
 </layer-list>

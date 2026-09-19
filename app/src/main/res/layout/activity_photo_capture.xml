@@ -1,88 +1,103 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!--
+  Preuve de livraison.
+
+  Cet ecran etait deja sombre — mais par accident (un fond noir pour la
+  camera), pas par systeme. Il rejoint ici le meme chrome que le reste :
+  l'apercu camera est une surface de CONTENU que l'app ne dessine pas, et
+  tout ce que l'app pose par-dessus est du chrome cockpit. Les bandeaux
+  passent de #AA000000 / #CC000000 (noir pur, sans lien avec la palette) a
+  des degrades bleu-nuit qui s'eteignent vers l'image, pour ne pas trancher
+  au couteau au milieu de l'apercu.
+
+  C'est un ecran regarde a l'arret, vehicule immobile, colis en main : il a
+  donc droit a du texte long et a deux commandes cote a cote, ce qu'on ne
+  s'autoriserait pas sur la carte.
+-->
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#000000">
+    android:background="@android:color/black">
 
-    <!-- Preview caméra -->
     <androidx.camera.view.PreviewView
         android:id="@+id/previewView"
         android:layout_width="match_parent"
         android:layout_height="match_parent" />
 
-    <!-- Header info -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:background="#AA000000"
+        android:background="@drawable/bg_map_scrim_top"
         android:paddingStart="24dp"
         android:paddingEnd="24dp"
-        android:paddingTop="48dp"
-        android:paddingBottom="20dp"
+        android:paddingTop="40dp"
+        android:paddingBottom="32dp"
         android:layout_gravity="top">
 
+        <!-- Le sur-titre "PROOF OF DELIVERY" en majuscules 11sp a saute :
+             il repetait en plus petit et moins lisible ce que la ligne
+             suivante dit deja. C'est l'instruction qui merite la taille
+             "glanceable", pas l'etiquette de categorie. -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="PREUVE DE LIVRAISON"
-            android:textSize="11sp"
-            android:textColor="@color/orange"
-            android:textAllCaps="true"
-            android:letterSpacing="0.12"
-            android:layout_marginBottom="4dp" />
+            android:text="Photograph the package"
+            android:textAppearance="@style/TextAppearance.Cockpit.Headline" />
 
         <TextView
             android:id="@+id/txtAddress"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Cadrez le colis ou la porte"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:textColor="@color/white" />
+            android:layout_marginTop="6dp"
+            android:text="Frame the package or the door"
+            android:textAppearance="@style/TextAppearance.Cockpit.Body" />
     </LinearLayout>
 
-    <!-- Viseur centré -->
     <View
         android:layout_width="220dp"
         android:layout_height="220dp"
         android:layout_gravity="center"
         android:background="@drawable/bg_viewfinder" />
 
-    <!-- Barre boutons en bas -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center_vertical"
-        android:background="#CC000000"
-        android:paddingStart="24dp"
-        android:paddingEnd="24dp"
-        android:paddingTop="24dp"
+        android:background="@drawable/bg_photo_scrim_bottom"
+        android:paddingStart="20dp"
+        android:paddingEnd="20dp"
+        android:paddingTop="32dp"
         android:paddingBottom="40dp"
         android:layout_gravity="bottom">
 
-        <!-- Annuler -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnCancel"
             style="@style/Widget.App.Button.Outline"
             android:layout_width="0dp"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Annuler"
-            android:layout_marginEnd="12dp"
-            app:strokeColor="@color/white"
-            android:textColor="@color/white" />
+            android:layout_marginEnd="16dp"
+            android:text="Cancel" />
 
-        <!-- Prendre la photo -->
+        <!-- L'emoji appareil-photo du libelle a saute : a 16sp sur fond
+             sombre il rendait un carre colore illisible, et l'icone
+             vectorielle fait le meme travail en restant dans la meme
+             famille graphique que le reste des icones de l'app. -->
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnTakePhoto"
-            style="@style/Widget.App.Button.Orange"
+            style="@style/Widget.App.Button.Brand"
             android:layout_width="0dp"
-            android:layout_height="56dp"
+            android:layout_height="wrap_content"
             android:layout_weight="2"
-            android:text="📸  Prendre la photo" />
+            android:text="Take photo"
+            app:icon="@drawable/ic_shutter"
+            app:iconGravity="textStart"
+            app:iconSize="24dp"
+            app:iconPadding="12dp"
+            app:iconTint="@color/cockpit_bg" />
 
     </LinearLayout>
 

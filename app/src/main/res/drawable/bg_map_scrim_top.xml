@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Voile haut de la carte. Le fond de carte (MapLibre Liberty) est clair et
+  ne peut pas etre assombri ici (MapLibreService est marque intouchable
+  dans CLAUDE.md) : ce degrade donne au chrome sombre pose par-dessus
+  (carte de manoeuvre, barre de statut) un ancrage sur lequel se detacher,
+  au lieu de le laisser flotter sur des rues claires ou le contraste
+  change a chaque rue traversee.
+  Opaque en haut -> transparent vers le bas, pour ne masquer la carte que
+  sur la bande deja occupee par le chrome.
+-->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="rectangle">
+    <gradient
+        android:type="linear"
+        android:angle="270"
+        android:startColor="@color/cockpit_scrim"
+        android:centerColor="@color/cockpit_scrim_soft"
+        android:endColor="#00080E1B" />
+</shape>
